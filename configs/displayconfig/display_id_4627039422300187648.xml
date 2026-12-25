@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<!-- Infinix Hot 60 Pro (X6885-OP) VTDR6126A Stock XOS 16.3.0 DisplayConfig -->
+<!-- Exact 18-point curve from stock tr_product_a/overlay/android/X6885_overlay_android.apk (prio 970).
+     HBM tag omitted intentionally: Android 16 DisplayDeviceConfig rejects transitionPoint >= 1.0,
+     and stock XOS uses TranHBMManagerService instead of display_id_*.xml HBM. -->
+<displayConfiguration>
+    <screenBrightnessMap>
+        <point>
+            <value>0.003922</value>
+            <nits>0.58</nits>
+        </point>
+        <point>
+            <value>0.058824</value>
+            <nits>40.8109</nits>
+        </point>
+        <point>
+            <value>0.117647</value>
+            <nits>82.0103</nits>
+        </point>
+        <point>
+            <value>0.176471</value>
+            <nits>123.21</nits>
+        </point>
+        <point>
+            <value>0.235294</value>
+            <nits>164.409</nits>
+        </point>
+        <point>
+            <value>0.294118</value>
+            <nits>205.608</nits>
+        </point>
+        <point>
+            <value>0.352941</value>
+            <nits>246.807</nits>
+        </point>
+        <point>
+            <value>0.411765</value>
+            <nits>288.007</nits>
+        </point>
+        <point>
+            <value>0.470588</value>
+            <nits>329.007</nits>
+        </point>
+        <point>
+            <value>0.529412</value>
+            <nits>370.405</nits>
+        </point>
+        <point>
+            <value>0.588235</value>
+            <nits>411.605</nits>
+        </point>
+        <point>
+            <value>0.647059</value>
+            <nits>452.605</nits>
+        </point>
+        <point>
+            <value>0.705882</value>
+            <nits>494.003</nits>
+        </point>
+        <point>
+            <value>0.764706</value>
+            <nits>535.203</nits>
+        </point>
+        <point>
+            <value>0.823529</value>
+            <nits>576.203</nits>
+        </point>
+        <point>
+            <value>0.882353</value>
+            <nits>617.601</nits>
+        </point>
+        <point>
+            <value>0.941176</value>
+            <nits>658.602</nits>
+        </point>
+        <point>
+            <value>1.0</value>
+            <nits>700.0</nits>
+        </point>
+    </screenBrightnessMap>
+    <ambientLightHorizonLong>5000</ambientLightHorizonLong>
+    <ambientLightHorizonShort>2000</ambientLightHorizonShort>
+</displayConfiguration>

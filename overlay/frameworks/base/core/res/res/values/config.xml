@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Exact stock XOS X6885-OP (X6885-16.3.0.155SP15) VTDR6126A brightness & display config.
+    Source: tr_product_a/overlay/android/X6885_overlay_android.apk (prio 970) + framework-res.apk
+-->
+<resources>
+    <!-- Automatic brightness enabled -->
+    <bool name="config_automatic_brightness_available">true</bool>
+
+    <!-- 12-bit stock XOS brightness bounds (0.003922 = 16/4095 = 0.58 nits, safe above panel cutoff) -->
+    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.003922</item>
+    <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.2</item>
+    <item name="config_screenBrightnessSettingMaximumFloat" format="float" type="dimen">1.0</item>
+    <item name="config_screenBrightnessDimFloat" format="float" type="dimen">0.05</item>
+    <item name="config_screenBrightnessDozeFloat" format="float" type="dimen">0.1</item>
+    <item name="config_screenBrightnessMinimumDimAmountFloat" format="float" type="dimen">0.04</item>
+    <integer name="config_screenBrightnessDoze">26</integer>
+
+    <!-- Ramp & debounce timings (stock XOS) -->
+    <integer name="config_brightness_ramp_rate_fast">180</integer>
+    <integer name="config_brightness_ramp_rate_slow">60</integer>
+    <integer name="config_autoBrightnessBrighteningLightDebounce">2000</integer>
+    <integer name="config_autoBrightnessDarkeningLightDebounce">3000</integer>
+    <integer name="config_autoBrightnessLightSensorRate">250</integer>
+    <fraction name="config_autoBrightnessAdjustmentMaxGamma">300%</fraction>
+
+    <!-- 18-point screen backlight to nits curve -->
+    <integer-array name="config_screenBrightnessBacklight">
+        <item>1</item>
+        <item>15</item>
+        <item>30</item>
+        <item>45</item>
+        <item>60</item>
+        <item>75</item>
+        <item>90</item>
+        <item>105</item>
+        <item>120</item>
+        <item>135</item>
+        <item>150</item>
+        <item>165</item>
+        <item>180</item>
+        <item>195</item>
+        <item>210</item>
+        <item>225</item>
+        <item>240</item>
+        <item>255</item>
+    </integer-array>
+    <array name="config_screenBrightnessNits">
+        <item>0.58</item>
+        <item>40.8109</item>
+        <item>82.0103</item>
+        <item>123.21</item>
+        <item>164.409</item>
+        <item>205.608</item>
+        <item>246.807</item>
+        <item>288.007</item>
+        <item>329.007</item>
+        <item>370.405</item>
+        <item>411.605</item>
+        <item>452.605</item>
+        <item>494.003</item>
+        <item>535.203</item>
+        <item>576.203</item>
+        <item>617.601</item>
+        <item>658.602</item>
+        <item>700.0</item>
+    </array>
+
+    <!-- 17-point lux thresholds & 18-point nits curve (stock XOS) -->
+    <integer-array name="config_autoBrightnessLevels">
+        <item>6</item>
+        <item>18</item>
+        <item>34</item>
+        <item>82</item>
+        <item>128</item>
+        <item>256</item>
+        <item>384</item>
+        <item>512</item>
+        <item>768</item>
+        <item>900</item>
+        <item>1536</item>
+        <item>2000</item>
+        <item>2560</item>
+        <item>3148</item>
+        <item>4475</item>
+        <item>5632</item>
+        <item>8300</item>
+    </integer-array>
+    <array name="config_autoBrightnessDisplayValuesNits">
+        <item>5.0</item>
+        <item>34.6545</item>
+        <item>62.5</item>
+        <item>90.6504</item>
+        <item>97.1545</item>
+        <item>100.102</item>
+        <item>140.53</item>
+        <item>150.579</item>
+        <item>161.019</item>
+        <item>175.287</item>
+        <item>181.303</item>
+        <item>192.737</item>
+        <item>243.086</item>
+        <item>291.051</item>
+        <item>351.914</item>
+        <item>500.0</item>
+        <item>600.0</item>
+        <item>700.0</item>
+    </array>
+
+    <!-- Ambient hysteresis levels (permille, stock XOS) -->
+    <integer-array name="config_ambientThresholdLevels">
+        <item>10</item>
+        <item>100</item>
+        <item>430</item>
+        <item>2000</item>
+        <item>20000</item>
+    </integer-array>
+    <integer-array name="config_ambientBrighteningThresholds">
+        <item>9000</item>
+        <item>4000</item>
+        <item>2000</item>
+        <item>1000</item>
+        <item>800</item>
+        <item>400</item>
+    </integer-array>
+    <integer-array name="config_ambientDarkeningThresholds">
+        <item>800</item>
+        <item>800</item>
+        <item>900</item>
+        <item>700</item>
+        <item>500</item>
+        <item>300</item>
+    </integer-array>
+
+    <!-- Native 144Hz VTDR6126A AMOLED -->
+    <integer name="config_defaultPeakRefreshRate">144</integer>
+    <integer name="config_defaultRefreshRate">0</integer>
+    <bool name="config_dozeAfterScreenOffByDefault">true</bool>
+    <bool name="config_supportsScreenOffUdfps">true</bool>
+    <bool name="config_lidControlsScreenLock">false</bool>
+</resources>
