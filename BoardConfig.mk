@@ -23,6 +23,7 @@ BOARD_KERNEL_PAGESIZE := 4096
 BOARD_KERNEL_BASE := 0x40000000
 BOARD_RAMDISK_OFFSET := 0x26f00000
 TARGET_NO_KERNEL := true
+TARGET_NO_KERNEL_OVERRIDE := true
 BOARD_PREBUILT_BOOTIMAGE := kernel/infinix/X6885/boot.img
 BOARD_PREBUILT_VENDOR_BOOTIMAGE := kernel/infinix/X6885/vendor_boot.img
 BOARD_PREBUILT_DTBOIMAGE := kernel/infinix/X6885/dtbo.img
@@ -81,7 +82,7 @@ BOARD_AVB_PRODUCT_ADD_HASHTREE_FOOTER_ARGS += --do_not_generate_fec
 
 # Treble / VINTF
 PRODUCT_FULL_TREBLE_OVERRIDE := true
-BOARD_VNDK_VERSION := current
+# BOARD_VNDK_VERSION removed (cleared automatically in Android 16 build/make/core/config.mk)
 TARGET_OTA_ASSERT_DEVICE := X6885,Infinix-X6885,X6885-OP
 
 # Display

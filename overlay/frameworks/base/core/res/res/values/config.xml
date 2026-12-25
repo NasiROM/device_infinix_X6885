@@ -136,6 +136,7 @@
     <integer name="config_defaultPeakRefreshRate">144</integer>
     <integer name="config_defaultRefreshRate">0</integer>
     <bool name="config_dozeAfterScreenOffByDefault">true</bool>
-    <bool name="config_supportsScreenOffUdfps">true</bool>
+    <bool name="config_screen_off_udfps_enabled">true</bool>
+    <bool name="config_screen_off_udfps_default_on">true</bool>
     <bool name="config_lidControlsScreenLock">false</bool>
 </resources>

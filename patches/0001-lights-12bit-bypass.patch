@@ -1,0 +1,27 @@
+diff --git a/services/core/java/com/android/server/lights/LightsService.java b/services/core/java/com/android/server/lights/LightsService.java
+index 7b498e85c..fb3c3c3d2 100644
+--- a/services/core/java/com/android/server/lights/LightsService.java
++++ b/services/core/java/com/android/server/lights/LightsService.java
+@@ -34,6 +34,7 @@ import android.os.RemoteException;
+ import android.os.ServiceManager;
+ import android.os.Trace;
+ import android.provider.Settings;
++import android.util.MathUtils;
+ import android.util.Slog;
+ import android.util.SparseArray;
+ 
+@@ -312,6 +313,14 @@ public class LightsService extends SystemService {
+                             + ": brightness=" + brightness);
+                     return;
+                 }
++                // X6885-OP stock XOS 12-bit backlight HAL bypass (paired with v17.16 vendor_a.img)
++                if (mHwLight.type == android.hardware.light.LightType.BACKLIGHT) {
++                    int raw = (brightness <= 0.0f) ? 0
++                            : Math.max(12, Math.round(MathUtils.constrainedMap(
++                                    0.00293041f, 4095.0f, 0.0f, 1.0f, brightness)));
++                    setLightLocked(raw, LIGHT_FLASH_HARDWARE, 100, 100, 0);
++                    return;
++                }
+                 int brightnessInt = BrightnessSynchronizer.brightnessFloatToInt(brightness);
+                 int color = brightnessInt & 0x000000ff;
+                 color = 0xff000000 | (color << 16) | (color << 8) | color;
