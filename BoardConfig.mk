@@ -17,18 +17,15 @@ TARGET_CPU_VARIANT_RUNTIME := cortex-a55
 TARGET_BOARD_PLATFORM := mt6789
 TARGET_BOOTLOADER_BOARD_NAME := X6885
 
-# Kernel (prebuilt GKI 6.12.38-android16-5, header v4)
+# Prebuilt GKI kernel & boot images (6.12.38-android16-5, header v4)
 BOARD_BOOT_HEADER_VERSION := 4
 BOARD_KERNEL_PAGESIZE := 4096
 BOARD_KERNEL_BASE := 0x40000000
 BOARD_RAMDISK_OFFSET := 0x26f00000
-BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
-TARGET_NO_KERNEL := false
+TARGET_NO_KERNEL := true
+BOARD_PREBUILT_BOOTIMAGE := kernel/infinix/X6885/boot.img
+BOARD_PREBUILT_VENDOR_BOOTIMAGE := kernel/infinix/X6885/vendor_boot.img
 BOARD_PREBUILT_DTBOIMAGE := kernel/infinix/X6885/dtbo.img
-PRODUCT_COPY_FILES += \
-    kernel/infinix/X6885/boot.img:$(PRODUCT_OUT)/boot.img \
-    kernel/infinix/X6885/vendor_boot.img:$(PRODUCT_OUT)/vendor_boot.img \
-    kernel/infinix/X6885/dtbo.img:$(PRODUCT_OUT)/dtbo.img
 
 # Partitions (exact MT6789_Android_scatter.xml sizes)
 BOARD_FLASH_BLOCK_SIZE := 262144
@@ -36,9 +33,9 @@ BOARD_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 BOARD_SUPER_PARTITION_SIZE := 12934782976
-BOARD_SUPER_PARTITION_GROUPS := infinix_dynamic_partitions
-BOARD_INFINIX_DYNAMIC_PARTITIONS_PARTITION_LIST := system system_ext product
-BOARD_INFINIX_DYNAMIC_PARTITIONS_SIZE := 12932685824
+BOARD_SUPER_PARTITION_GROUPS := main
+BOARD_MAIN_PARTITION_LIST := system system_ext product vendor odm vendor_dlkm odm_dlkm system_dlkm
+BOARD_MAIN_SIZE := 12932685824
 
 # Dynamic A/B
 AB_OTA_UPDATER := true
@@ -59,6 +56,11 @@ AB_OTA_PARTITIONS += \
 BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_VENDOR_DLKMIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_ODM_DLKMIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_SYSTEM_DLKMIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_EROFS_COMPRESSOR := lz4hc,9
 BOARD_EROFS_PCLUSTER_SIZE := 262144
 
@@ -66,6 +68,9 @@ TARGET_COPY_OUT_PRODUCT := product
 TARGET_COPY_OUT_SYSTEM_EXT := system_ext
 TARGET_COPY_OUT_VENDOR := vendor
 TARGET_COPY_OUT_ODM := odm
+TARGET_COPY_OUT_VENDOR_DLKM := vendor_dlkm
+TARGET_COPY_OUT_ODM_DLKM := odm_dlkm
+TARGET_COPY_OUT_SYSTEM_DLKM := system_dlkm
 
 # Verified Boot (AVB)
 BOARD_AVB_ENABLE := true
@@ -82,8 +87,7 @@ TARGET_OTA_ASSERT_DEVICE := X6885,Infinix-X6885,X6885-OP
 # Display
 TARGET_SCREEN_DENSITY := 440
 
-# SELinux (permissive during initial bringup; switch to enforcing once denials are resolved)
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+# SELinux (prebuilt user kernel ignores cmdline permissive; add rules in sepolicy/)
 BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
 
