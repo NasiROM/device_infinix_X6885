@@ -3,3 +3,4 @@
 ro.infinity.battery=5160 mAh
 ro.infinity.soc=MediaTek Helio G200
 ro.infinity.camera=50MP + 13MP
+persist.dbg.ims_volte_enable=1

@@ -45,3 +45,6 @@ PRODUCT_PACKAGES += \
 # Hardware DT2W procfs sync (triggered by PowerManagerService via sys.x6885.dt2w)
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/init.x6885.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/init.x6885.rc
+
+# Original MediaTek IMS (AOSP 16 self-contained IMtkRadioExIms ImsService + VoLTE/VoWiFi RROs)
+$(call inherit-product, vendor/mediatek/ims/ims.mk)
