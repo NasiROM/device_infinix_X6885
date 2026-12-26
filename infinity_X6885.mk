@@ -8,6 +8,9 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
 # Inherit Project Infinity-X common config
+# Enable built-in Google Apps (vendor/google/gms)
+WITH_GAPPS := true
+
 $(call inherit-product, vendor/infinity/config/common_full_phone.mk)
 
 # Inherit device configuration
@@ -32,4 +35,3 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
 # Infinity-X About Phone metadata
 INFINITY_MAINTAINER := Silly_p48m
 TARGET_BOOT_ANIMATION_RES := 1080
-WITH_GAPPS := false

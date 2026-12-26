@@ -37,3 +37,11 @@ PRODUCT_PACKAGES += \
 
 # Use prebuilt stock vendor_boot.img (kernel/infinix/X6885/vendor_boot.img)
 PRODUCT_BUILD_VENDOR_BOOT_IMAGE := false
+
+# Static product RRO (priority 999) beating vendor FrameworkResOverlay & statusbar overlay
+PRODUCT_PACKAGES += \
+    X6885FrameworkOverlay
+
+# Hardware DT2W procfs sync (triggered by PowerManagerService via sys.x6885.dt2w)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/init/init.x6885.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/init.x6885.rc

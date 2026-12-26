@@ -1,0 +1,4 @@
+runtime_resource_overlay {
+    name: "X6885FrameworkOverlay",
+    product_specific: true,
+}

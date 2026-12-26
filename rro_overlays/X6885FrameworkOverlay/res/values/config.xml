@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Override vendor FrameworkResOverlay (which points to missing com.transsion.aod) -->
+    <string translatable="false" name="config_dozeComponent">com.android.systemui/com.android.systemui.doze.DozeService</string>
+    <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
+    <bool name="config_dozeAlwaysOnEnabled">true</bool>
+    <bool name="config_dozePulsePickup">true</bool>
+    <bool name="config_dozeAfterScreenOff">true</bool>
+    <bool name="config_dozeAfterScreenOffByDefault">true</bool>
+
+    <!-- Hardware Double-Tap to Wake (synced to /proc/gesture_function cc1/cc2) -->
+    <bool name="config_supportDoubleTapWake">true</bool>
+
+    <!-- Exact stock XOS X6885-OP punch-hole cutout (beats com.android.statusbar.height too) -->
+    <string translatable="false" name="config_mainBuiltInDisplayCutout">M -24,0 L -24,41 L 24,41 L 24,0 Z @dp</string>
+    <string translatable="false" name="config_mainBuiltInDisplayCutoutRectApproximation">@string/config_mainBuiltInDisplayCutout</string>
+    <bool name="config_fillMainBuiltInDisplayCutout">false</bool>
+
+    <!-- Optical UDFPS sensor center (540, 2173, r=75px) -->
+    <integer-array name="config_udfps_sensor_props" translatable="false">
+        <item>540</item>
+        <item>2173</item>
+        <item>75</item>
+    </integer-array>
+</resources>
