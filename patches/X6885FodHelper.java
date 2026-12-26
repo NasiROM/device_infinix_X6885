@@ -37,6 +37,8 @@ public final class X6885FodHelper {
     private static final String FP_STATUS_NODE = "/proc/fingerprint_status";
     private static final String GESTURE_NODE = "/proc/gesture_function";
     private static final String MAIN_GESTURE_NODE = "/proc/main_gesture_function";
+    private static final String GESTURE_FLAG_NODE = "/proc/gesture_flag";
+    private static final String MAIN_GESTURE_FLAG_NODE = "/proc/main_gesture_flag";
     private static final String FP_SERVICE =
             "android.hardware.biometrics.fingerprint.IFingerprint/default";
     private static final String EXT_DESCRIPTOR =
@@ -287,9 +289,14 @@ public final class X6885FodHelper {
         if (!isFodDevice()) {
             return;
         }
-        String cmd = enabled ? "cc2" : "cc1";
+        String cmd = enabled ? "cc1" : "cc2";
+        Slog.i(TAG, "setDoubleTapWake(" + enabled + ") -> " + cmd);
         writeNode(GESTURE_NODE, cmd);
         writeNode(MAIN_GESTURE_NODE, cmd);
+        if (enabled) {
+            writeNode(GESTURE_FLAG_NODE, "0");
+            writeNode(MAIN_GESTURE_FLAG_NODE, "0");
+        }
     }
 
     private static void cancelUiReadyLocked() {
