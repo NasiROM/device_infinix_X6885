@@ -1,0 +1,28 @@
+# frameworks/opt/telephony
+diff --git a/src/java/com/android/internal/telephony/ServiceStateTracker.java b/src/java/com/android/internal/telephony/ServiceStateTracker.java
+index f28e250..52bb534 100644
+--- a/src/java/com/android/internal/telephony/ServiceStateTracker.java
++++ b/src/java/com/android/internal/telephony/ServiceStateTracker.java
+@@ -2861,7 +2861,7 @@ public class ServiceStateTracker extends Handler {
+         int forceLteCAInt = Settings.Global.getInt(
+                 mPhone.getContext().getContentResolver(),
+                 Settings.Global.FORCE_LTE_CA + "_" + phoneId,
+-                -1);
++                1);
+ 
+         Boolean newForceLteCA = (forceLteCAInt == -1) ? null : (forceLteCAInt == 1);
+ 
+# packages/apps/Settings
+diff --git a/src/com/android/settings/network/telephony/MobileNetworkSettings.java b/src/com/android/settings/network/telephony/MobileNetworkSettings.java
+index a71c5a3..2c8f8be 100644
+--- a/src/com/android/settings/network/telephony/MobileNetworkSettings.java
++++ b/src/com/android/settings/network/telephony/MobileNetworkSettings.java
+@@ -430,7 +430,7 @@ public class MobileNetworkSettings extends AbstractMobileNetworkSettings impleme
+             boolean enabled = Settings.Global.getInt(
+                     getContext().getContentResolver(),
+                     Settings.Global.FORCE_LTE_CA + "_" + phoneId,
+-                    0) == 1;
++                    1) == 1;
+             mForceLteCAPreference.setChecked(enabled);
+         }
+     }
