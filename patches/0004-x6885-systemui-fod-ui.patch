@@ -61,7 +61,7 @@ index 306197665..db5e3dcc0 100644
          deviceEntryUdfpsInteractor.isUdfpsEnrolledAndEnabled
              .flatMapLatest { udfpsEnrolled ->
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt b/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
-index 0d7a23963..621d49d93 100644
+index 0d7a23963..21c240132 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
 +++ b/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
 @@ -612,8 +612,11 @@ constructor(
@@ -83,7 +83,42 @@ index 0d7a23963..621d49d93 100644
          }
  
 -        view.setPadding(view.paddingLeft, sbInsets.top, view.paddingRight, view.paddingBottom)
-+        view.setPadding(view.paddingLeft, maxOf(sbInsets.top, sbPadTop), view.paddingRight, view.paddingBottom)
++        view.setPadding(view.paddingLeft, maxOf(sbInsets.top, sbPadTop / 2), view.paddingRight, view.paddingBottom)
          view.updateAllConstraints(changes)
          updateBatteryMode()
      }
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractor.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractor.kt
+index d18a9986f..c751aa301 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractor.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractor.kt
+@@ -214,7 +214,7 @@ class MobileIconInteractorImpl(
+                         override fun onTuningChanged(key: String, newValue: String?) {
+                             when (key) {
+                                 SHOW_FOURG_ICON -> 
+-                                    trySend(TunerService.parseIntegerSwitch(newValue, false))
++                                    trySend(TunerService.parseIntegerSwitch(newValue, true))
+                             }
+                         }
+                     }
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractorKairos.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractorKairos.kt
+index 2ce2dbbdc..5ee270124 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractorKairos.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractorKairos.kt
+@@ -403,7 +403,7 @@ class MobileIconInteractorKairosImpl(
+                         override fun onTuningChanged(key: String, newValue: String?) {
+                             when (key) {
+                                 SHOW_FOURG_ICON ->
+-                                    trySend(TunerService.parseIntegerSwitch(newValue, false))
++                                    trySend(TunerService.parseIntegerSwitch(newValue, true))
+                             }
+                         }
+                     }
+@@ -411,7 +411,7 @@ class MobileIconInteractorKairosImpl(
+ 
+                 awaitClose { Dependency.get(TunerService::class.java).removeTunable(callback) }
+             }
+-            .toState(initialValue = false)
++            .toState(initialValue = true)
+     }
+ 
+     private val _disableStackedMobileIcons: State<Boolean> = buildState {
