@@ -29,7 +29,8 @@ PRODUCT_COPY_FILES += \
 
 # Touch / FOD / DT2W wake keylayout (verified on X6885-OP)
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/keylayout/mtk-tpd.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/mtk-tpd.kl
+    $(LOCAL_PATH)/configs/keylayout/mtk-tpd.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/mtk-tpd.kl \
+    $(LOCAL_PATH)/configs/keylayout/Generic.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/Generic.kl
 
 # Fastbootd for dynamic partitions
 PRODUCT_PACKAGES += \

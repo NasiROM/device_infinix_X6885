@@ -1,0 +1,40 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt b/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt
+index 3cb87968a..e72fa8f1f 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt
+@@ -63,9 +63,15 @@ class UdfpsTouchOverlay(context: Context, attrs: AttributeSet?) : FrameLayout(co
+     }
+ 
+     private fun doIlluminate(surface: Surface?, onDisplayConfigured: Runnable?) {
+-        udfpsDisplayMode?.enable {
++        android.util.Log.d("UdfpsTouchOverlay", "doIlluminate sensorRect=$sensorRect")
++        ghbmView?.drawIlluminationDot(RectF(sensorRect))
++        val displayMode = udfpsDisplayMode
++        if (displayMode != null) {
++            displayMode.enable {
++                onDisplayConfigured?.run()
++            }
++        } else {
+             onDisplayConfigured?.run()
+-            ghbmView?.drawIlluminationDot(RectF(sensorRect))
+         }
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt
+index 306197665..db5e3dcc0 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt
+@@ -167,7 +167,12 @@ constructor(
+         }
+     }
+ 
+-    val useBackgroundProtection: StateFlow<Boolean> = isUdfpsSupported
++    val useBackgroundProtection: StateFlow<Boolean> =
++        combine(isUdfpsSupported, deviceEntryUdfpsInteractor.isUdfpsEnrolledAndEnabled) {
++            udfpsSupported,
++            udfpsEnrolled ->
++            udfpsSupported && udfpsEnrolled
++        }.stateIn(scope = scope, started = SharingStarted.Eagerly, initialValue = false)
+     val burnInOffsets: Flow<BurnInOffsets> =
+         deviceEntryUdfpsInteractor.isUdfpsEnrolledAndEnabled
+             .flatMapLatest { udfpsEnrolled ->
