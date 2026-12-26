@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Exact stock XOS X6885-OP status bar & rounded corner padding -->
+    <dimen name="status_bar_height_portrait">41dp</dimen>
+    <dimen name="status_bar_height_landscape">28dp</dimen>
+    <dimen name="rounded_corner_content_padding">17dp</dimen>
+</resources>

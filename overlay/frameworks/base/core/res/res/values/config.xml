@@ -139,4 +139,16 @@
     <bool name="config_screen_off_udfps_enabled">true</bool>
     <bool name="config_screen_off_udfps_default_on">true</bool>
     <bool name="config_lidControlsScreenLock">false</bool>
+
+    <!-- Exact stock XOS X6885-OP punch-hole display cutout (tr_product_a X6885_overlay_android.apk) -->
+    <string translatable="false" name="config_mainBuiltInDisplayCutout">M -24,0 L -24,41 L 24,41 L 24,0 Z @dp</string>
+    <string translatable="false" name="config_mainBuiltInDisplayCutoutRectApproximation">@string/config_mainBuiltInDisplayCutout</string>
+    <bool name="config_fillMainBuiltInDisplayCutout">false</bool>
+
+    <!-- Optical UDFPS sensor center (465+75=540, 2098+75=2173, radius=75px from odm_a build.prop) -->
+    <integer-array name="config_udfps_sensor_props" translatable="false">
+        <item>540</item>
+        <item>2173</item>
+        <item>75</item>
+    </integer-array>
 </resources>

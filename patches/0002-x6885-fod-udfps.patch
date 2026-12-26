@@ -1,0 +1,147 @@
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
+index 51fc0b3e0..3a32bd46e 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
+@@ -180,6 +180,7 @@ public class FingerprintAuthenticationClient
+         handleLockout(authenticated);
+         if (authenticated) {
+             mState = STATE_STOPPED;
++            X6885FodHelper.onFingerUp();
+             mSensorOverlays.hide(getSensorId());
+             mAuthenticationStateListeners.onAuthenticationSucceeded(
+                     new AuthenticationSucceededInfo.Builder(BiometricSourceType.FINGERPRINT,
+@@ -267,6 +268,7 @@ public class FingerprintAuthenticationClient
+             BiometricNotificationUtils.showBadCalibrationNotification(getContext());
+         }
+ 
++        X6885FodHelper.onFingerUp();
+         mSensorOverlays.hide(getSensorId());
+         mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
+                 .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
+@@ -337,6 +339,7 @@ public class FingerprintAuthenticationClient
+ 
+     @Override
+     protected void stopHalOperation() {
++        X6885FodHelper.onFingerUp();
+         mSensorOverlays.hide(getSensorId());
+         mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
+                 .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
+@@ -364,6 +367,7 @@ public class FingerprintAuthenticationClient
+         try {
+             mIsPointerDown = true;
+             mState = STATE_STARTED;
++            X6885FodHelper.onFingerDown();
+ 
+             final AidlSession session = getFreshDaemon();
+             if (session.hasContextMethods()) {
+@@ -384,6 +388,7 @@ public class FingerprintAuthenticationClient
+         try {
+             mIsPointerDown = false;
+             mState = STATE_STARTED_PAUSED_ATTEMPTED;
++            X6885FodHelper.onFingerUp();
+ 
+             final AidlSession session = getFreshDaemon();
+             if (session.hasContextMethods()) {
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java
+index 776435d5a..f3a8f1cf3 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java
+@@ -151,6 +151,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+                 controller -> controller.onEnrollmentProgress(getSensorId(), remaining));
+ 
+         if (remaining == 0) {
++            X6885FodHelper.onFingerUp();
+             mSensorOverlays.hide(getSensorId());
+             mAuthenticationStateListeners.onAuthenticationStopped(
+                     new AuthenticationStoppedInfo.Builder(
+@@ -211,6 +212,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+         );
+         super.onError(errorCode, vendorCode);
+ 
++        X6885FodHelper.onFingerUp();
+         mSensorOverlays.hide(getSensorId());
+         mAuthenticationStateListeners.onAuthenticationStopped(
+                 new AuthenticationStoppedInfo.Builder(BiometricSourceType.FINGERPRINT,
+@@ -275,6 +277,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+ 
+     @Override
+     protected void stopHalOperation() {
++        X6885FodHelper.onFingerUp();
+         mSensorOverlays.hide(getSensorId());
+         mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
+                 .Builder(BiometricSourceType.FINGERPRINT,
+@@ -299,6 +302,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+     public void onPointerDown(PointerContext pc) {
+         try {
+             mIsPointerDown = true;
++            X6885FodHelper.onFingerDown();
+ 
+             final AidlSession session = getFreshDaemon();
+             if (session.hasContextMethods()) {
+@@ -318,6 +322,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+     public void onPointerUp(PointerContext pc) {
+         try {
+             mIsPointerDown = false;
++            X6885FodHelper.onFingerUp();
+ 
+             final AidlSession session = getFreshDaemon();
+             if (session.hasContextMethods()) {
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
+index 2a3a8ce30..ea1c7e6bc 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
+@@ -32,6 +32,7 @@ import android.hardware.biometrics.fingerprint.IFingerprint;
+ import android.hardware.biometrics.fingerprint.ISession;
+ import android.hardware.biometrics.fingerprint.SensorProps;
+ import android.hardware.fingerprint.FingerprintManager;
++import android.hardware.fingerprint.FingerprintSensorProperties;
+ import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
+ import android.os.Binder;
+ import android.os.Handler;
+@@ -219,22 +220,35 @@ public class Sensor {
+                         info.softwareVersion));
+             }
+         }
++        int sensorType = prop.sensorType;
++        boolean halControlsIllumination = prop.halControlsIllumination;
++        boolean halHandlesDisplayTouches = prop.halHandlesDisplayTouches;
++        List<SensorLocationInternal> locations = !workaroundLocations.isEmpty()
++                ? workaroundLocations :
++                Arrays.stream(prop.sensorLocations).map(location ->
++                        new SensorLocationInternal(
++                                location.display,
++                                location.sensorLocationX,
++                                location.sensorLocationY,
++                                location.sensorRadius))
++                        .collect(Collectors.toList());
++        if (X6885FodHelper.isFodDevice()
++                && sensorType != FingerprintSensorProperties.TYPE_UDFPS_OPTICAL
++                && sensorType != FingerprintSensorProperties.TYPE_UDFPS_ULTRASONIC) {
++            sensorType = FingerprintSensorProperties.TYPE_UDFPS_OPTICAL;
++            halControlsIllumination = false;
++            halHandlesDisplayTouches = false;
++            locations = X6885FodHelper.getSensorLocations();
++        }
+         return new FingerprintSensorPropertiesInternal(prop.commonProps.sensorId,
+                 prop.commonProps.sensorStrength,
+                 prop.commonProps.maxEnrollmentsPerUser,
+                 componentInfo,
+-                prop.sensorType,
+-                prop.halControlsIllumination,
+-                prop.halHandlesDisplayTouches,
++                sensorType,
++                halControlsIllumination,
++                halHandlesDisplayTouches,
+                 resetLockoutRequiresHardwareAuthToken,
+-                !workaroundLocations.isEmpty() ? workaroundLocations :
+-                        Arrays.stream(prop.sensorLocations).map(location ->
+-                                        new SensorLocationInternal(
+-                                                location.display,
+-                                                location.sensorLocationX,
+-                                                location.sensorLocationY,
+-                                                location.sensorRadius))
+-                                .collect(Collectors.toList()));
++                locations);
+     }
+ 
+     @NonNull public Supplier<AidlSession> getLazySession() {
