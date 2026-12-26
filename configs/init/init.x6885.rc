@@ -1,11 +1,2 @@
-on property:sys.boot_completed=1
-    write /proc/gesture_function cc2
-    write /proc/main_gesture_function cc2
-
-on property:sys.x6885.dt2w=1
-    write /proc/gesture_function cc2
-    write /proc/main_gesture_function cc2
-
-on property:sys.x6885.dt2w=0
-    write /proc/gesture_function cc1
-    write /proc/main_gesture_function cc1
+# DT2W (/proc/gesture_function) is written directly by PowerManagerService (system_server
+# is allowed proc_gesture_function in vendor_sepolicy.cil; init is denied).

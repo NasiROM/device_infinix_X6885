@@ -1,16 +1,22 @@
 diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
-index ff124d7c6..cd2b144b7 100644
+index ff124d7c6..5135fc525 100644
 --- a/services/core/java/com/android/server/power/PowerManagerService.java
 +++ b/services/core/java/com/android/server/power/PowerManagerService.java
-@@ -1756,6 +1756,11 @@ public final class PowerManagerService extends SystemService
+@@ -1539,6 +1539,8 @@ public final class PowerManagerService extends SystemService
+             // Go.
+             readConfigurationLocked();
+             updateSettingsLocked();
++            com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper
++                    .setDoubleTapWake(mDoubleTapWakeEnabled);
+             if (mFeatureFlags.isEarlyScreenTimeoutDetectorEnabled()) {
+                 mScreenTimeoutOverridePolicy = new ScreenTimeoutOverridePolicy(mContext,
+                         mScreenTimeoutConstants.getMinimumScreenOffTimeoutConfigLocked(),
+@@ -1756,6 +1758,8 @@ public final class PowerManagerService extends SystemService
              if (doubleTapWakeEnabled != mDoubleTapWakeEnabled) {
                  mDoubleTapWakeEnabled = doubleTapWakeEnabled;
                  mNativeWrapper.nativeSetPowerMode(Mode.DOUBLE_TAP_TO_WAKE, mDoubleTapWakeEnabled);
-+                if (mSystemProperties != null) {
-+                    try {
-+                        mSystemProperties.set("sys.x6885.dt2w", mDoubleTapWakeEnabled ? "1" : "0");
-+                    } catch (Throwable ignored) {}
-+                }
++                com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper
++                        .setDoubleTapWake(mDoubleTapWakeEnabled);
              }
          }
  

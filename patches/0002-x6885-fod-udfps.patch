@@ -1,12 +1,30 @@
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java
+index 80b7cde31..517ddcb78 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java
+@@ -132,8 +132,11 @@ public class AidlResponseHandler extends ISessionCallback.Stub {
+ 
+     @Override
+     public void onAcquired(byte info, int vendorCode) {
+-        handleResponse(AcquisitionClient.class, (c) -> c.onAcquired(
+-                AidlConversionUtils.toFrameworkAcquiredInfo(info), vendorCode));
++        int fwInfo = AidlConversionUtils.toFrameworkAcquiredInfo(info);
++        if (X6885FodHelper.isFodDevice() && fwInfo == 6 && (vendorCode == 2 || vendorCode == 3)) {
++            return;
++        }
++        handleResponse(AcquisitionClient.class, (c) -> c.onAcquired(fwInfo, vendorCode));
+     }
+ 
+     /**
 diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
-index 51fc0b3e0..3a32bd46e 100644
+index 51fc0b3e0..93c9f477e 100644
 --- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
 +++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
 @@ -180,6 +180,7 @@ public class FingerprintAuthenticationClient
          handleLockout(authenticated);
          if (authenticated) {
              mState = STATE_STOPPED;
-+            X6885FodHelper.onFingerUp();
++            X6885FodHelper.onClientStop();
              mSensorOverlays.hide(getSensorId());
              mAuthenticationStateListeners.onAuthenticationSucceeded(
                      new AuthenticationSucceededInfo.Builder(BiometricSourceType.FINGERPRINT,
@@ -14,27 +32,35 @@ index 51fc0b3e0..3a32bd46e 100644
              BiometricNotificationUtils.showBadCalibrationNotification(getContext());
          }
  
-+        X6885FodHelper.onFingerUp();
++        X6885FodHelper.onClientStop();
          mSensorOverlays.hide(getSensorId());
          mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
                  .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
-@@ -337,6 +339,7 @@ public class FingerprintAuthenticationClient
+@@ -275,6 +277,7 @@ public class FingerprintAuthenticationClient
+ 
+     @Override
+     protected void startHalOperation() {
++        X6885FodHelper.onClientStart(this);
+         mSensorOverlays.show(getSensorId(), getRequestReason(), this);
+         mAuthenticationStateListeners.onAuthenticationStarted(new AuthenticationStartedInfo
+                 .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
+@@ -337,6 +340,7 @@ public class FingerprintAuthenticationClient
  
      @Override
      protected void stopHalOperation() {
-+        X6885FodHelper.onFingerUp();
++        X6885FodHelper.onClientStop();
          mSensorOverlays.hide(getSensorId());
          mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
                  .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
-@@ -364,6 +367,7 @@ public class FingerprintAuthenticationClient
+@@ -364,6 +368,7 @@ public class FingerprintAuthenticationClient
          try {
              mIsPointerDown = true;
              mState = STATE_STARTED;
-+            X6885FodHelper.onFingerDown();
++            X6885FodHelper.onFingerDown(this);
  
              final AidlSession session = getFreshDaemon();
              if (session.hasContextMethods()) {
-@@ -384,6 +388,7 @@ public class FingerprintAuthenticationClient
+@@ -384,6 +389,7 @@ public class FingerprintAuthenticationClient
          try {
              mIsPointerDown = false;
              mState = STATE_STARTED_PAUSED_ATTEMPTED;
@@ -43,14 +69,14 @@ index 51fc0b3e0..3a32bd46e 100644
              final AidlSession session = getFreshDaemon();
              if (session.hasContextMethods()) {
 diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java
-index 776435d5a..f3a8f1cf3 100644
+index 776435d5a..cae409c75 100644
 --- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java
 +++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java
 @@ -151,6 +151,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
                  controller -> controller.onEnrollmentProgress(getSensorId(), remaining));
  
          if (remaining == 0) {
-+            X6885FodHelper.onFingerUp();
++            X6885FodHelper.onClientStop();
              mSensorOverlays.hide(getSensorId());
              mAuthenticationStateListeners.onAuthenticationStopped(
                      new AuthenticationStoppedInfo.Builder(
@@ -58,27 +84,35 @@ index 776435d5a..f3a8f1cf3 100644
          );
          super.onError(errorCode, vendorCode);
  
-+        X6885FodHelper.onFingerUp();
++        X6885FodHelper.onClientStop();
          mSensorOverlays.hide(getSensorId());
          mAuthenticationStateListeners.onAuthenticationStopped(
                  new AuthenticationStoppedInfo.Builder(BiometricSourceType.FINGERPRINT,
-@@ -275,6 +277,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+@@ -226,6 +228,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+ 
+     @Override
+     protected void startHalOperation() {
++        X6885FodHelper.onClientStart(this);
+         mSensorOverlays.show(getSensorId(),
+                 getRequestReasonFromFingerprintEnrollReason(mEnrollReason), this);
+         mAuthenticationStateListeners.onAuthenticationStarted(new AuthenticationStartedInfo
+@@ -275,6 +278,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
  
      @Override
      protected void stopHalOperation() {
-+        X6885FodHelper.onFingerUp();
++        X6885FodHelper.onClientStop();
          mSensorOverlays.hide(getSensorId());
          mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
                  .Builder(BiometricSourceType.FINGERPRINT,
-@@ -299,6 +302,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+@@ -299,6 +303,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
      public void onPointerDown(PointerContext pc) {
          try {
              mIsPointerDown = true;
-+            X6885FodHelper.onFingerDown();
++            X6885FodHelper.onFingerDown(this);
  
              final AidlSession session = getFreshDaemon();
              if (session.hasContextMethods()) {
-@@ -318,6 +322,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+@@ -318,6 +323,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
      public void onPointerUp(PointerContext pc) {
          try {
              mIsPointerDown = false;
@@ -145,3 +179,32 @@ index 2a3a8ce30..ea1c7e6bc 100644
      }
  
      @NonNull public Supplier<AidlSession> getLazySession() {
+diff --git a/services/core/java/com/android/server/display/LocalDisplayAdapter.java b/services/core/java/com/android/server/display/LocalDisplayAdapter.java
+index 3da7874f6..21ee52ded 100644
+--- a/services/core/java/com/android/server/display/LocalDisplayAdapter.java
++++ b/services/core/java/com/android/server/display/LocalDisplayAdapter.java
+@@ -1837,6 +1837,10 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+ 
+         public boolean setDesiredDisplayModeSpecs(IBinder token,
+                 SurfaceControl.DesiredDisplayModeSpecs specs) {
++            if (com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper
++                    .shouldDeferDisplayModeSpecs(token, specs)) {
++                return true;
++            }
+             return SurfaceControl.setDesiredDisplayModeSpecs(token, specs);
+         }
+ 
+diff --git a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+index 3605f4188..10d34423e 100644
+--- a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
++++ b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+@@ -2832,6 +2832,9 @@ public class DisplayModeDirector {
+ 
+         @GuardedBy("mLock")
+         private void updateVoteLocked(int displayId, boolean enabled, int votePriority) {
++            if (com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper.isFodDevice()) {
++                return;
++            }
+             final Vote vote;
+             if (enabled) {
+                 float maxRefreshRate = DisplayModeDirector.this.getMaxRefreshRateLocked(displayId);
