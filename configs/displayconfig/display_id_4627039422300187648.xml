@@ -6,6 +6,10 @@
 <displayConfiguration>
     <screenBrightnessMap>
         <point>
+            <value>0.0</value>
+            <nits>0.0</nits>
+        </point>
+        <point>
             <value>0.003922</value>
             <nits>0.58</nits>
         </point>
