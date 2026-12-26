@@ -1,0 +1,21 @@
+diff --git a/data/keyboards/Generic.kl b/data/keyboards/Generic.kl
+index 02e0268e8..05e2bb5c7 100644
+--- a/data/keyboards/Generic.kl
++++ b/data/keyboards/Generic.kl
+@@ -214,7 +214,7 @@ key 191   F21
+ key 192   F22
+ key 193   F23
+ key 194   F24
+-# key 195 (undefined)
++key 195   F10
+ # key 196 (undefined)
+ # key 197 (undefined)
+ # key 198 (undefined)
+@@ -493,3 +493,7 @@ sensor 0x02 ACCELEROMETER Z
+ sensor 0x03 GYROSCOPE X
+ sensor 0x04 GYROSCOPE Y
+ sensor 0x05 GYROSCOPE Z
++
++# Infinix Hot 60 Pro (X6885-OP) hardware keys
++key 254   F11
++key 605   STEM_PRIMARY
