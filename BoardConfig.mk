@@ -97,5 +97,27 @@ TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop
 TARGET_PRODUCT_PROP += $(DEVICE_PATH)/product.prop
 TARGET_SYSTEM_EXT_PROP += $(DEVICE_PATH)/system_ext.prop
 
+# Mount points required by stock vendor/etc/fstab.mt6789 (first_stage_mount SwitchRoot & mount_all)
+BOARD_USES_METADATA_PARTITION := true
+BOARD_ROOT_EXTRA_FOLDERS += \
+    mnt/vendor \
+    mnt/vendor/cct \
+    mnt/vendor/nvcfg \
+    mnt/vendor/nvdata \
+    mnt/vendor/persist \
+    mnt/vendor/productinfo \
+    mnt/vendor/protect_f \
+    mnt/vendor/protect_s \
+    mnt/vendor/tr_manifest \
+    tranfs \
+    tr_carrier \
+    tr_company \
+    tr_manifest \
+    tr_misc \
+    tr_overlayfs \
+    tr_preload \
+    tr_product \
+    tr_region
+
 # Prebuilt vendor/odm/dlkm integration
 -include vendor/infinix/X6885/BoardConfigVendor.mk
