@@ -8,4 +8,8 @@
     <dimen name="qs_panel_padding_top">50dp</dimen>
     <!-- Keep lockscreen charging/indication text cleanly below UDFPS circle (y=2098..2248) -->
     <dimen name="keyguard_indication_margin_bottom">10dp</dimen>
+    <!-- Exact VTDR6126A physical pixel pitch (25400 / 388.17 dpi = 65.435 um/px)
+         Fixes UdfpsOverlayInteractor iconPadding (was +3075px with default pixel_pitch=-1!) -->
+    <item name="pixel_pitch" format="float" type="dimen">65.435</item>
 </resources>
+
