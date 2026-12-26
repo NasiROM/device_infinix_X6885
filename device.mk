@@ -34,3 +34,6 @@ PRODUCT_COPY_FILES += \
 # Fastbootd for dynamic partitions
 PRODUCT_PACKAGES += \
     fastbootd
+
+# Use prebuilt stock vendor_boot.img (kernel/infinix/X6885/vendor_boot.img)
+PRODUCT_BUILD_VENDOR_BOOT_IMAGE := false
