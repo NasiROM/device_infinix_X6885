@@ -27,4 +27,6 @@ bluetooth.profile.gatt.enabled=true
 bluetooth.profile.asha.central.enabled=true
 
 # Enable SurfaceFlinger background blur (KawaseDualFilterV2 supported on X6885)
+# Default window/QS blur OFF on EvoX (user can toggle ON in Settings or Blur QS tile)
 ro.surface_flinger.supports_background_blur=1
+ro.custom.blur.enable=false

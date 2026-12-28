@@ -57,6 +57,11 @@ $(call inherit-product, vendor/mediatek/ims/ims.mk)
 PRODUCT_PACKAGES += \
     DolbyAtmos
 
+# Native X6885 One-Tap side button KeyHandler + Settings UI
+PRODUCT_PACKAGES += \
+    X6885OneTap \
+    privapp-permissions-x6885-onetap.xml
+
 # Virtual A/B OTA runtime (required by Settings -> System -> Updater)
 PRODUCT_PACKAGES += \
     checkpoint_gc \

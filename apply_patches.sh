@@ -131,4 +131,7 @@ PY
   fi
 fi
 
+# 5. packages/apps/GameSpace: refresh rate lock via MIN/PEAK_REFRESH_RATE
+apply_git_patch "packages/apps/GameSpace" "$SCRIPT_DIR/patches/packages_apps_GameSpace/0001-fix-refresh-rate-lock.patch"
+
 exit "$STATUS"

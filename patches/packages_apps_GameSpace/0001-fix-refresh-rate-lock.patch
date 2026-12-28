@@ -1,0 +1,198 @@
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/RefreshRateLock.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/RefreshRateLock.kt
+index e61f824..5c89369 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/RefreshRateLock.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/RefreshRateLock.kt
+@@ -15,63 +15,108 @@
+  */
+ package com.crdroid.gamespace.gamebar
+ 
++import android.app.ActivityManager
++import android.content.ContentResolver
+ import android.content.Context
+-import android.graphics.PixelFormat
+ import android.hardware.display.DisplayManager
++import android.os.UserHandle
++import android.provider.Settings
+ import android.util.Log
+ import android.view.Display
+-import android.view.Gravity
+-import android.view.View
+-import android.view.WindowManager
+ import kotlin.math.abs
+ import kotlin.math.roundToInt
+ 
+-// The topmost window's refresh rate preference wins in WindowManager, so an
+-// invisible overlay above the game overrides whatever the game requests.
++// Lock refresh rate via Settings.System.{MIN,PEAK}_REFRESH_RATE so DisplayModeDirector
++// enforces [rate, rate] for both downward and upward locks regardless of overlay focus,
++// Z-order, or mSupportsFrameRateOverride. Original raw strings (including "Infinity" or
++// unset/null) are persisted in private prefs for clean exit and crash recovery.
+ class RefreshRateLock(
+     private val context: Context,
+-    private val wm: WindowManager,
+ ) {
+ 
+-    private var view: View? = null
++    private val prefs by lazy { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
++    private var locked = false
++    private var appliedRate = 0
+ 
+     fun apply(rate: Int) {
+-        release()
+-        if (rate <= 0) return
++        if (rate <= 0) {
++            release()
++            return
++        }
+ 
+         val mode = findMode(context, rate) ?: run {
+             Log.w(TAG, "No display mode found for $rate Hz")
+             return
+         }
+ 
+-        val lp = WindowManager.LayoutParams(
+-            1, 1,
+-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+-            PixelFormat.TRANSLUCENT
+-        ).apply {
+-            gravity = Gravity.TOP or Gravity.START
+-            title = TAG
+-            preferredDisplayModeId = mode.modeId
+-            preferredMinDisplayRefreshRate = mode.refreshRate
+-            preferredMaxDisplayRefreshRate = mode.refreshRate
++        val active = locked || prefs.getBoolean(KEY_LOCK_ACTIVE, false)
++        if (active && appliedRate == rate) return
++
++        val cr = context.contentResolver
++        val userId = if (active) {
++            prefs.getInt(KEY_LOCK_USER, ActivityManager.getCurrentUser())
++        } else {
++            ActivityManager.getCurrentUser()
++        }
++
++        if (!active) {
++            val prevMin = Settings.System.getStringForUser(
++                cr, Settings.System.MIN_REFRESH_RATE, userId
++            )
++            val prevPeak = Settings.System.getStringForUser(
++                cr, Settings.System.PEAK_REFRESH_RATE, userId
++            )
++            prefs.edit()
++                .putBoolean(KEY_LOCK_ACTIVE, true)
++                .putInt(KEY_LOCK_USER, userId)
++                .putString(KEY_PREV_MIN, prevMin ?: SENTINEL_NULL)
++                .putString(KEY_PREV_PEAK, prevPeak ?: SENTINEL_NULL)
++                .commit()
+         }
+ 
+-        val v = View(context)
+-        runCatching { wm.addView(v, lp) }
+-            .onSuccess { view = v }
+-            .onFailure { Log.e(TAG, "Failed to add refresh rate lock window", it) }
++        Settings.System.putFloatForUser(
++            cr, Settings.System.MIN_REFRESH_RATE, mode.refreshRate, userId
++        )
++        Settings.System.putFloatForUser(
++            cr, Settings.System.PEAK_REFRESH_RATE, mode.refreshRate, userId
++        )
++        locked = true
++        appliedRate = rate
+     }
+ 
+     fun release() {
+-        view?.let { v -> runCatching { wm.removeViewImmediate(v) } }
+-        view = null
++        if (!locked && !prefs.getBoolean(KEY_LOCK_ACTIVE, false)) return
++
++        val cr = context.contentResolver
++        val userId = prefs.getInt(KEY_LOCK_USER, UserHandle.USER_CURRENT)
++        restoreKey(cr, Settings.System.MIN_REFRESH_RATE, prefs.getString(KEY_PREV_MIN, SENTINEL_NULL), userId)
++        restoreKey(cr, Settings.System.PEAK_REFRESH_RATE, prefs.getString(KEY_PREV_PEAK, SENTINEL_NULL), userId)
++        prefs.edit()
++            .remove(KEY_LOCK_ACTIVE)
++            .remove(KEY_LOCK_USER)
++            .remove(KEY_PREV_MIN)
++            .remove(KEY_PREV_PEAK)
++            .commit()
++        locked = false
++        appliedRate = 0
++    }
++
++    private fun restoreKey(cr: ContentResolver, key: String, value: String?, userId: Int) {
++        if (value == null || value == SENTINEL_NULL) {
++            Settings.System.putStringForUser(cr, key, null, userId)
++        } else {
++            Settings.System.putStringForUser(cr, key, value, userId)
++        }
+     }
+ 
+     companion object {
+         private const val TAG = "GameSpaceRefreshRateLock"
++        private const val PREFS_NAME = "refresh_rate_lock_state"
++        private const val KEY_LOCK_ACTIVE = "rr_lock_active"
++        private const val KEY_LOCK_USER = "rr_lock_user"
++        private const val KEY_PREV_MIN = "rr_lock_prev_min"
++        private const val KEY_PREV_PEAK = "rr_lock_prev_peak"
++        private const val SENTINEL_NULL = "__null__"
+ 
+         private fun defaultDisplay(context: Context): Display? =
+             context.getSystemService(DisplayManager::class.java)
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
+index 658068b..0051598 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
+@@ -73,6 +73,13 @@ class SessionService : Hilt_SessionService() {
+         if (key?.startsWith(AppSettings.KEY_CROSSHAIR_PREFIX) == true && currentPackage != null) {
+             crosshairController.update()
+         }
++        if (key == AppSettings.KEY_REFRESH_RATE_LOCK) {
++            val rate = appSettings.refreshRateLock
++            tileRepository.syncRefreshRateLock(rate)
++            if (currentPackage != null) {
++                refreshRateLock.apply(rate)
++            }
++        }
+     }
+ 
+     private lateinit var gameManager: GameManager
+@@ -101,7 +108,9 @@ class SessionService : Hilt_SessionService() {
+         val windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+         val mainHandler = Handler(Looper.getMainLooper())
+ 
+-        refreshRateLock = RefreshRateLock(this, windowManager)
++        refreshRateLock = RefreshRateLock(this)
++        // Restore MIN/PEAK refresh rate left behind if the service died mid-session.
++        refreshRateLock.release()
+         crosshairController = CrosshairController(this, windowManager, appSettings)
+         sessionSummary = SessionSummary(this)
+         heatMonitor = HeatMonitor(this, appSettings, gameModeUtils)
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
+index b01f1e2..f0ef043 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
+@@ -127,6 +127,10 @@ class RefreshRateTile(
+         rateState.value = next
+         setter(next)
+     }
++
++    fun setRate(rate: Int) {
++        rateState.value = if (rate in rates) rate else 0
++    }
+ }
+ 
+ @Singleton
+@@ -143,6 +147,11 @@ class TileRepository @Inject constructor(
+ 
+     var onRefreshRateLockChanged: ((Int) -> Unit)? = null
+ 
++    fun syncRefreshRateLock(rate: Int) {
++        if (!::defaultTiles.isInitialized) return
++        (defaultTiles.find { it.id == "refresh_rate_lock" } as? RefreshRateTile)?.setRate(rate)
++    }
++
+     private val _tileOrder = mutableStateListOf<String>()
+ 
+     val allAvailableTiles: List<TileAction>

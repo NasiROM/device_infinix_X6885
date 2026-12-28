@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Silly_p48m
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="onetap_title">One-Tap Button</string>
+    <string name="onetap_summary">Customize side button press actions</string>
+    <string name="onetap_enable">Enable One-Tap button</string>
+    <string name="onetap_vibrate">Haptic feedback</string>
+    <string name="onetap_vibrate_summary">Vibrate when a button action triggers</string>
+    <string name="onetap_category_actions">Actions</string>
+    <string name="onetap_short_press">Short press</string>
+    <string name="onetap_double_press">Double press</string>
+    <string name="onetap_long_press">Long press</string>
+    <string name="onetap_app_title">App to launch</string>
+    <string name="onetap_app_none">No app selected</string>
+    <string name="onetap_choose_app">Choose app</string>
+
+    <string name="onetap_action_none">Do nothing</string>
+    <string name="onetap_action_flashlight">Toggle flashlight</string>
+    <string name="onetap_action_camera">Open camera</string>
+    <string name="onetap_action_assistant">Launch assistant</string>
+    <string name="onetap_action_ringer_cycle">Cycle sound mode</string>
+    <string name="onetap_action_screenshot">Take screenshot</string>
+    <string name="onetap_action_media_play_pause">Play / pause media</string>
+    <string name="onetap_action_app">Launch app</string>
+</resources>

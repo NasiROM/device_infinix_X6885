@@ -214,3 +214,51 @@ index b41ebc1bdd0..9456e0868e5 100644
              }));
          }
      }
+diff --git a/src/com/android/settings/display/BlurSettingsPreferenceController.kt b/src/com/android/settings/display/BlurSettingsPreferenceController.kt
+index 9507e2e2888..de3f5698729 100644
+--- a/src/com/android/settings/display/BlurSettingsPreferenceController.kt
++++ b/src/com/android/settings/display/BlurSettingsPreferenceController.kt
+@@ -33,7 +33,7 @@ class BlurSettingsPreferenceController(
+         val blursEnabled = Settings.Global.getInt(
+             mContext.contentResolver,
+             Settings.Global.DISABLE_WINDOW_BLURS,
+-            0
++            1
+         ) == 0
+ 
+         if (blursEnabled) {
+diff --git a/src/com/android/settings/display/LiftToWakePreferenceController.java b/src/com/android/settings/display/LiftToWakePreferenceController.java
+index 4725dc459c4..a227984efd2 100644
+--- a/src/com/android/settings/display/LiftToWakePreferenceController.java
++++ b/src/com/android/settings/display/LiftToWakePreferenceController.java
+@@ -30,6 +30,7 @@ public class LiftToWakePreferenceController extends AbstractPreferenceController
+         PreferenceControllerMixin, Preference.OnPreferenceChangeListener {
+ 
+     private static final String KEY_LIFT_TO_WAKE = "lift_to_wake";
++    private static final String FALLBACK_PICKUP_SENSOR_TYPE = "android.sensor.pickup";
+ 
+     public LiftToWakePreferenceController(Context context) {
+         super(context);
+@@ -38,7 +39,21 @@ public class LiftToWakePreferenceController extends AbstractPreferenceController
+     @Override
+     public boolean isAvailable() {
+         SensorManager sensors = (SensorManager) mContext.getSystemService(Context.SENSOR_SERVICE);
+-        return sensors != null && sensors.getDefaultSensor(Sensor.TYPE_WAKE_GESTURE) != null;
++        if (sensors == null) {
++            return false;
++        }
++        if (sensors.getDefaultSensor(Sensor.TYPE_WAKE_GESTURE) != null) {
++            return true;
++        }
++        for (Sensor sensor : sensors.getSensorList(Sensor.TYPE_ALL)) {
++            if (sensor != null
++                    && FALLBACK_PICKUP_SENSOR_TYPE.equals(sensor.getStringType())
++                    && sensor.isWakeUpSensor()
++                    && sensor.getReportingMode() == Sensor.REPORTING_MODE_ONE_SHOT) {
++                return true;
++            }
++        }
++        return false;
+     }
+ 
+     @Override

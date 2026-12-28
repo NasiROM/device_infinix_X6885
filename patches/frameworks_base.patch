@@ -19,6 +19,20 @@ index 9d58278e31da..57c163c3f210 100644
 +# Infinix Hot 60 Pro (X6885-OP) hardware keys
 +key 254   F11
 +key 605   STEM_PRIMARY
+diff --git a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+index 15b31651f424..ed4fb3fe60de 100644
+--- a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
++++ b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+@@ -2483,6 +2483,9 @@ class DatabaseHelper extends SQLiteOpenHelper {
+             loadIntegerSetting(stmt, Settings.Global.OTA_DISABLE_AUTOMATIC_UPDATE,
+                     R.integer.def_ota_disable_automatic_update);
+ 
++            // X6885-OP: default window/QS blur OFF on fresh boot (toggleable ON via Settings/BlurTile).
++            loadSetting(stmt, Settings.Global.DISABLE_WINDOW_BLURS, 1);
++
+             /*
+              * IMPORTANT: Do not add any more upgrade steps here as the global,
+              * secure, and system settings are no longer stored in a database
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt b/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt
 index a0c521219b53..1b48dca6b0c0 100644
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt
@@ -236,6 +250,19 @@ index 4d87c2453753..e035c6e116db 100644
      val burnInOffsets: Flow<BurnInOffsets> =
          deviceEntryUdfpsInteractor.isUdfpsEnrolledAndEnabled
              .flatMapLatest { udfpsEnrolled ->
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/tiles/BlurTile.kt b/packages/SystemUI/src/com/android/systemui/qs/tiles/BlurTile.kt
+index 72c2dd8e83c1..22192a4cde97 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/tiles/BlurTile.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/tiles/BlurTile.kt
+@@ -67,7 +67,7 @@ constructor(
+                 globalSettings,
+                 mHandler,
+                 Settings.Global.DISABLE_WINDOW_BLURS,
+-                0,
++                1,
+             ) {
+             override fun handleValueChanged(value: Int, observedChange: Boolean) {
+                 handleRefreshState(value)
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt b/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
 index abdd00e7cc9b..0bd8e8d4bf74 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
@@ -751,3 +778,15 @@ index 010e21c08439..75fbb22bdcaa 100644
              }
          }
  
+diff --git a/services/core/java/com/android/server/wm/BlurController.java b/services/core/java/com/android/server/wm/BlurController.java
+index 03639449c3df..03b21b250e2c 100644
+--- a/services/core/java/com/android/server/wm/BlurController.java
++++ b/services/core/java/com/android/server/wm/BlurController.java
+@@ -137,6 +137,6 @@ final class BlurController {
+ 
+     private boolean getBlurDisabledSetting() {
+         return Settings.Global.getInt(mContext.getContentResolver(),
+-                Settings.Global.DISABLE_WINDOW_BLURS, 0) == 1;
++                Settings.Global.DISABLE_WINDOW_BLURS, 1) == 1;
+     }
+ }
