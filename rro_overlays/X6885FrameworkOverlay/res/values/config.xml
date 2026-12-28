@@ -6,7 +6,6 @@
     <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
     <bool name="config_dozeAlwaysOnEnabled">false</bool>
     <bool name="config_dozePulsePickup">true</bool>
-    <bool name="config_dozeAfterScreenOff">true</bool>
     <bool name="config_dozeAfterScreenOffByDefault">false</bool>
 
     <!-- Hardware Double-Tap to Wake (synced to /proc/gesture_function cc1/cc2) -->
@@ -36,5 +35,8 @@
     <bool name="config_carrier_volte_available">true</bool>
     <bool name="config_device_vt_available">true</bool>
     <bool name="config_device_wfc_ims_available">true</bool>
+
+    <!-- Kernel 6.12 mt6358_accdet exposes 3.5mm jack as /dev/input/event4 EV_SW (no /sys/class/switch/h2w) -->
+    <bool name="config_useDevInputEventForAudioJack">true</bool>
 </resources>
 

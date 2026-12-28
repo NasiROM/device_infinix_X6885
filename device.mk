@@ -42,6 +42,10 @@ PRODUCT_BUILD_VENDOR_BOOT_IMAGE := false
 PRODUCT_PACKAGES += \
     X6885FrameworkOverlay
 
+# Face Unlock setup overlay (priority 600; routes config_face_enroll to co.aospa.sense/.activities.EnrollActivity)
+PRODUCT_PACKAGES += \
+    FaceUnlockOverlay
+
 # Hardware DT2W procfs sync (triggered by PowerManagerService via sys.x6885.dt2w)
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/init.x6885.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/init.x6885.rc

@@ -1,0 +1,7 @@
+# X6885 uses stock vendor_a without optional Lineage touch/livedisplay/health/accessories HALs.
+dontaudit { system_server system_app } {
+    hal_lineage_accessories_service
+    hal_lineage_health_service
+    hal_lineage_livedisplay_service
+    hal_lineage_touch_service
+}:service_manager find;

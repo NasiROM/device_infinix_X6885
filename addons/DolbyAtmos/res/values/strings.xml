@@ -12,6 +12,7 @@
     <string name="dolby_preset">Graphic equalizer</string>
     <string name="dolby_off">Off</string>
     <string name="dolby_on">On</string>
+    <string name="dolby_subtle">Subtle</string>
     <string name="dolby_low">Low</string>
     <string name="dolby_medium">Medium</string>
     <string name="dolby_high">High</string>

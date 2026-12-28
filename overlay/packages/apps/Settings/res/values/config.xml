@@ -6,7 +6,9 @@
          Use the side "Do it later" text so the footer bar never overlaps the sensor. -->
     <bool name="config_useLegacyUdfpsUi">true</bool>
 
-    <!-- SenseProvider (co.aospa.sense) owns Camera 1 directly during Face Unlock enroll.
-         Prevents FaceEnrollPreviewFragment from opening Camera 1 and evicting SenseService (Error 2). -->
+    <!-- Fallback only if FaceEnrollEnrolling is launched directly: prevents Camera 1 Error 2
+         eviction against SenseService (ISenseService.enroll takes no Surface, so preview is black).
+         Setup preview is owned by FaceUnlockOverlay (priority="600"), which routes config_face_enroll
+         to co.aospa.sense/.activities.EnrollActivity. -->
     <bool name="config_face_enroll_hal_owns_camera">true</bool>
 </resources>

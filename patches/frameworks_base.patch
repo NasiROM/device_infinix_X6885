@@ -125,6 +125,25 @@ index b87397cbeaf8..7753b28f77e6 100644
              app:layout_constraintStart_toStartOf="@id/begin_guide"
              app:layout_constraintTop_toTopOf="parent"
              app:layout_constraintBottom_toBottomOf="@id/qqs_header_bottom_guideline"
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
+index a3a5f7238a6b..d242ddd1876b 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
+@@ -1145,11 +1145,13 @@ public class UdfpsController implements DozeReceiver, Dumpable {
+     }
+ 
+     private boolean isScreenOffUnlockEnabled() {
++        final int defaultEnabled = mContext.getResources().getBoolean(
++                R.bool.config_screen_off_udfps_default_on) ? 1 : 0;
+         return mContext.getResources().getBoolean(R.bool.config_screen_off_udfps_enabled)
+                 && Settings.Secure.getIntForUser(
+                         mContext.getContentResolver(),
+                         Settings.Secure.SCREEN_OFF_UNLOCK_UDFPS_ENABLED,
+-                        0,
++                        defaultEnabled,
+                         mContext.getUserId()) != 0;
+     }
+ 
 diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt b/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt
 index a7c9ffdec058..00a949a5d556 100644
 --- a/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt
@@ -146,6 +165,58 @@ index a7c9ffdec058..00a949a5d556 100644
 -            ghbmView?.drawIlluminationDot(RectF(sensorRect))
          }
      }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/doze/DozeSensors.java b/packages/SystemUI/src/com/android/systemui/doze/DozeSensors.java
+index 38d5006dfa63..9685e3d23b4a 100644
+--- a/packages/SystemUI/src/com/android/systemui/doze/DozeSensors.java
++++ b/packages/SystemUI/src/com/android/systemui/doze/DozeSensors.java
+@@ -91,6 +91,7 @@ import java.util.function.Consumer;
+  */
+ public class DozeSensors {
+     private static final String TAG = "DozeSensors";
++    private static final String FALLBACK_PICKUP_SENSOR_TYPE = "android.sensor.pickup";
+     private static final UiEventLogger UI_EVENT_LOGGER = new UiEventLoggerImpl();
+     private static final String KEY_DOZE_PULSE_ON_AUTH = "doze_pulse_on_auth";
+ 
+@@ -194,7 +195,7 @@ public class DozeSensors {
+                         false /* touchscreen */
+                 ),
+                 new TriggerSensor(
+-                        mSensorManager.getDefaultSensor(Sensor.TYPE_PICK_UP_GESTURE),
++                        findPickupSensor(),
+                         Settings.Secure.DOZE_PICK_UP_GESTURE,
+                         resources.getBoolean(
+                                 R.bool.config_dozePickupGestureEnabled) /* settingDef */,
+@@ -359,6 +360,20 @@ public class DozeSensors {
+         return sensorMap;
+     }
+ 
++    private Sensor findPickupSensor() {
++        final Sensor pickup = mSensorManager.getDefaultSensor(Sensor.TYPE_PICK_UP_GESTURE);
++        if (pickup != null) {
++            return pickup;
++        }
++        final Sensor fallback = findSensor(mSensorManager, FALLBACK_PICKUP_SENSOR_TYPE, null);
++        if (fallback != null
++                && fallback.isWakeUpSensor()
++                && fallback.getReportingMode() == Sensor.REPORTING_MODE_ONE_SHOT) {
++            return fallback;
++        }
++        return null;
++    }
++
+     /**
+      * Utility method to find a {@link Sensor} for the supplied string type and string name.
+      *
+@@ -839,7 +854,8 @@ public class DozeSensors {
+             final Sensor sensor = mSensors[mPosture];
+             mDozeLog.traceSensor(mPulseReason);
+             mHandler.post(mWakeLock.wrap(() -> {
+-                if (sensor != null && sensor.getType() == Sensor.TYPE_PICK_UP_GESTURE) {
++                if (sensor != null && (sensor.getType() == Sensor.TYPE_PICK_UP_GESTURE
++                        || FALLBACK_PICKUP_SENSOR_TYPE.equals(sensor.getStringType()))) {
+                     UI_EVENT_LOGGER.log(DozeSensorsUiEvent.ACTION_AMBIENT_GESTURE_PICKUP);
+                 }
  
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt
 index 4d87c2453753..e035c6e116db 100644
@@ -624,6 +695,40 @@ index 08215af21d47..68bac437d9ea 100644
                  int brightnessInt = BrightnessSynchronizer.brightnessFloatToInt(brightness);
                  int color = brightnessInt & 0x000000ff;
                  color = 0xff000000 | (color << 16) | (color << 8) | color;
+diff --git a/services/core/java/com/android/server/policy/WakeGestureListener.java b/services/core/java/com/android/server/policy/WakeGestureListener.java
+index 1d5d7baa98ff..d2e6581280ad 100644
+--- a/services/core/java/com/android/server/policy/WakeGestureListener.java
++++ b/services/core/java/com/android/server/policy/WakeGestureListener.java
+@@ -30,6 +30,7 @@ import java.io.PrintWriter;
+  */
+ public abstract class WakeGestureListener {
+     private static final String TAG = "WakeGestureListener";
++    private static final String FALLBACK_PICKUP_SENSOR_TYPE = "android.sensor.pickup";
+ 
+     private final SensorManager mSensorManager;
+     private final Handler mHandler;
+@@ -43,7 +44,20 @@ public abstract class WakeGestureListener {
+         mSensorManager = (SensorManager)context.getSystemService(Context.SENSOR_SERVICE);
+         mHandler = handler;
+ 
+-        mSensor = mSensorManager.getDefaultSensor(Sensor.TYPE_WAKE_GESTURE);
++        mSensor = mSensorManager != null
++                ? mSensorManager.getDefaultSensor(Sensor.TYPE_WAKE_GESTURE)
++                : null;
++        if (mSensor == null && mSensorManager != null) {
++            for (Sensor sensor : mSensorManager.getSensorList(Sensor.TYPE_ALL)) {
++                if (sensor != null
++                        && FALLBACK_PICKUP_SENSOR_TYPE.equals(sensor.getStringType())
++                        && sensor.isWakeUpSensor()
++                        && sensor.getReportingMode() == Sensor.REPORTING_MODE_ONE_SHOT) {
++                    mSensor = sensor;
++                    break;
++                }
++            }
++        }
+     }
+ 
+     public abstract void onWakeUp();
 diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
 index 010e21c08439..75fbb22bdcaa 100644
 --- a/services/core/java/com/android/server/power/PowerManagerService.java

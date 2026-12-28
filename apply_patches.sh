@@ -85,10 +85,11 @@ apply_git_patch "frameworks/base" "$SCRIPT_DIR/patches/frameworks_base.patch"
 # 2. packages/apps/Settings: optical FOD enroll flow fixes
 apply_git_patch "packages/apps/Settings" "$SCRIPT_DIR/patches/packages_apps_Settings.patch"
 
-# 3. packages/apps/DolbyAtmos: install bundled source if missing, else patch PresetSelector.kt
+# 3. packages/apps/DolbyAtmos: install bundled source if missing, else patch PresetSelector.kt + DE/profiles/IEQ
 DOLBY_DST="$ROM_ROOT/packages/apps/DolbyAtmos"
 DOLBY_SRC="$SCRIPT_DIR/addons/DolbyAtmos"
 DOLBY_PATCH="$SCRIPT_DIR/patches/packages_apps_DolbyAtmos/0001-PresetSelector-remove-extra-import.patch"
+DOLBY_DE_PATCH="$SCRIPT_DIR/patches/packages_apps_DolbyAtmos/0002-fix-de-profiles-ieq.patch"
 if [ -d "$DOLBY_DST" ]; then
   if [ -e "$DOLBY_DST/.git" ]; then
     apply_git_patch "packages/apps/DolbyAtmos" "$DOLBY_PATCH"
@@ -102,6 +103,7 @@ if [ -d "$DOLBY_DST" ]; then
   else
     echo "[packages/apps/DolbyAtmos] ALREADY PATCHED (PresetSelector.kt)"
   fi
+  apply_git_patch "packages/apps/DolbyAtmos" "$DOLBY_DE_PATCH"
 elif [ -d "$DOLBY_SRC" ]; then
   if [ "$CHECK_ONLY" = 1 ]; then
     echo "[packages/apps/DolbyAtmos] READY TO INSTALL (from addons/DolbyAtmos)"

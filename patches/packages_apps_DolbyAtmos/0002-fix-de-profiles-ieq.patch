@@ -1,0 +1,55 @@
+--- a/res/values/arrays.xml
++++ b/res/values/arrays.xml
+@@ -10,7 +10,6 @@
+         <item>@string/dolby_profile_dynamic</item>
+         <item>@string/dolby_profile_video</item>
+         <item>@string/dolby_profile_music</item>
+-        <item>@string/dolby_profile_voice</item>
+         <item>@string/dolby_profile_custom</item>
+     </string-array>
+ 
+@@ -18,7 +17,6 @@
+         <item>0</item>
+         <item>1</item>
+         <item>2</item>
+-        <item>8</item>
+         <item>3</item>
+     </string-array>
+ 
+@@ -59,6 +57,7 @@
+ 
+     <string-array name="dolby_dialogue_entries">
+         <item>@string/dolby_off</item>
++        <item>@string/dolby_subtle</item>
+         <item>@string/dolby_low</item>
+         <item>@string/dolby_medium</item>
+         <item>@string/dolby_high</item>
+@@ -68,6 +67,7 @@
+     <string-array name="dolby_dialogue_values">
+         <item>0</item>
+         <item>2</item>
++        <item>4</item>
+         <item>6</item>
+         <item>9</item>
+         <item>12</item>
+@@ -89,9 +89,9 @@
+ 
+     <string-array name="dolby_ieq_entries">
+         <item>@string/dolby_off</item>
++        <item>@string/dolby_detailed</item>
+         <item>@string/dolby_balanced</item>
+         <item>@string/dolby_warm</item>
+-        <item>@string/dolby_detailed</item>
+     </string-array>
+ 
+     <string-array name="dolby_ieq_values">
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -12,6 +12,7 @@
+     <string name="dolby_preset">Graphic equalizer</string>
+     <string name="dolby_off">Off</string>
+     <string name="dolby_on">On</string>
++    <string name="dolby_subtle">Subtle</string>
+     <string name="dolby_low">Low</string>
+     <string name="dolby_medium">Medium</string>
+     <string name="dolby_high">High</string>

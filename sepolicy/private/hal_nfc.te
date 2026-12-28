@@ -1,0 +1,11 @@
+# Prebuilt stock vendor_a (202504) does not compile
+# device/lineage/sepolicy/common/vendor/hal_nfc_default.te, while
+# device/lineage/sepolicy/common/private/property_contexts relabels
+# persist.vendor.nfc.{config_file_name,fw_file_name,nxp.lx_debug_mask} to
+# vendor_persist_nfc_prop (system_public_prop, exempt from property.te:183-193
+# neverallows). hal_nfc_default belongs to platform attribute hal_nfc_server
+# (vendor_sepolicy.cil:1741; system/sepolicy/public/attributes:392).
+# nfc_nci_nxp_snxxx_v2_w.so only calls GetProperty() on
+# persist.vendor.nfc.config_file_name (CNfcConfig::GetInstance() @ 0x42414),
+# so get_prop is least privilege.
+get_prop(hal_nfc_server, vendor_persist_nfc_prop)
