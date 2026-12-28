@@ -1,0 +1,187 @@
+diff --git a/lineage/lib/main/java/org/lineageos/platform/internal/health/ChargingControlController.java b/lineage/lib/main/java/org/lineageos/platform/internal/health/ChargingControlController.java
+index 65933466..60b2b803 100644
+--- a/lineage/lib/main/java/org/lineageos/platform/internal/health/ChargingControlController.java
++++ b/lineage/lib/main/java/org/lineageos/platform/internal/health/ChargingControlController.java
+@@ -24,6 +24,8 @@ import android.os.BatteryManager;
+ import android.os.Handler;
+ import android.os.RemoteException;
+ import android.os.ServiceManager;
++import android.os.ServiceSpecificException;
++import android.os.SystemProperties;
+ import android.text.format.DateUtils;
+ import android.util.Log;
+ 
+@@ -35,9 +37,15 @@ import org.lineageos.platform.internal.health.ccprovider.Deadline;
+ import org.lineageos.platform.internal.health.ccprovider.Limit;
+ import org.lineageos.platform.internal.health.ccprovider.Toggle;
+ 
++import vendor.lineage.health.ChargingControlSupportedMode;
++import vendor.lineage.health.ChargingLimitInfo;
+ import vendor.lineage.health.IChargingControl;
+ 
++import java.io.File;
++import java.io.FileOutputStream;
++import java.io.IOException;
+ import java.io.PrintWriter;
++import java.nio.charset.StandardCharsets;
+ 
+ public class ChargingControlController extends LineageHealthFeature {
+     private final IChargingControl mChargingControl;
+@@ -81,9 +89,13 @@ public class ChargingControlController extends LineageHealthFeature {
+         super(context, handler);
+ 
+         mContentResolver = mContext.getContentResolver();
+-        mChargingControl = IChargingControl.Stub.asInterface(
++        IChargingControl chargingControl = IChargingControl.Stub.asInterface(
+                 ServiceManager.waitForDeclaredService(
+                         IChargingControl.DESCRIPTOR + "/default"));
++        if (chargingControl == null) {
++            chargingControl = createX6885ChargingControl();
++        }
++        mChargingControl = chargingControl;
+ 
+         if (mChargingControl == null) {
+             Log.i(TAG, "Lineage Health HAL not found");
+@@ -587,4 +599,100 @@ public class ChargingControlController extends LineageHealthFeature {
+             return mTargetTime;
+         }
+     }
++
++    private static final String X6885_DEVICE = "Infinix-X6885";
++    private static final String X6885_CUSTOM_DISABLE_CHARGER_NODE =
++            "/sys/devices/platform/charger/tran_custom_disable_charger";
++
++    private static IChargingControl createX6885ChargingControl() {
++        String device = SystemProperties.get("ro.product.vendor.device", "");
++        if (!X6885_DEVICE.equals(device)) {
++            device = SystemProperties.get("ro.product.device", "");
++        }
++        if (!X6885_DEVICE.equals(device)) {
++            return null;
++        }
++        File node = new File(X6885_CUSTOM_DISABLE_CHARGER_NODE);
++        if (!node.exists() || !node.canWrite()) {
++            Log.w(TAG, "X6885 charging node unavailable: " + X6885_CUSTOM_DISABLE_CHARGER_NODE);
++            return null;
++        }
++        Log.i(TAG, "Using X6885 sysfs charging control fallback: "
++                + X6885_CUSTOM_DISABLE_CHARGER_NODE);
++        return new X6885ChargingControl(node);
++    }
++
++    /**
++     * In-process IChargingControl fallback for Infinix Hot 60 Pro (X6885).
++     * Writes stock TranBatteryChargingProtection node tran_custom_disable_charger
++     * ("0" = charging enabled, "1" = charging disabled), which system_server is
++     * already permitted to access via vendor sepolicy (sysfs_aichg_file).
++     *
++     * Reading tran_custom_disable_charger returns -EIO on kernel 6.12, so enabled
++     * state is tracked in memory; Toggle.onReset() writes "0" explicitly on init,
++     * disable, and unplug. Dedicated bypass_charger is controlled separately.
++     */
++    private static final class X6885ChargingControl extends IChargingControl.Stub {
++        private static final int STATUS_UNKNOWN = -1;
++        private final File mDisableNode;
++        private volatile boolean mEnabled = true;
++
++        X6885ChargingControl(File disableNode) {
++            mDisableNode = disableNode;
++        }
++
++        @Override
++        public boolean getChargingEnabled() {
++            return mEnabled;
++        }
++
++        @Override
++        public void setChargingEnabled(boolean enabled) {
++            final String value = enabled ? "0" : "1";
++            try (FileOutputStream fos = new FileOutputStream(mDisableNode)) {
++                fos.write(value.getBytes(StandardCharsets.US_ASCII));
++                fos.flush();
++                mEnabled = enabled;
++            } catch (IOException e) {
++                Log.e(TAG, "Failed to write " + value + " to " + mDisableNode.getPath(), e);
++                throw new ServiceSpecificException(STATUS_UNKNOWN,
++                        "Failed to write " + mDisableNode.getPath() + ": " + e.getMessage());
++            }
++        }
++
++        @Override
++        public int getSupportedMode() {
++            return ChargingControlSupportedMode.TOGGLE | ChargingControlSupportedMode.BYPASS;
++        }
++
++        @Override
++        public void setChargingDeadline(long deadline) {
++            throw new UnsupportedOperationException("Deadline mode is not supported on X6885");
++        }
++
++        @Override
++        public long getChargingDeadline() {
++            throw new UnsupportedOperationException("Deadline mode is not supported on X6885");
++        }
++
++        @Override
++        public ChargingLimitInfo getChargingLimit() {
++            throw new UnsupportedOperationException("Limit HAL mode is not supported on X6885");
++        }
++
++        @Override
++        public void setChargingLimit(ChargingLimitInfo limit) {
++            throw new UnsupportedOperationException("Limit HAL mode is not supported on X6885");
++        }
++
++        @Override
++        public int getInterfaceVersion() {
++            return IChargingControl.VERSION;
++        }
++
++        @Override
++        public String getInterfaceHash() {
++            return IChargingControl.HASH;
++        }
++    }
+ }
+diff --git a/lineage/lib/main/java/org/lineageos/platform/internal/health/HealthInterfaceService.java b/lineage/lib/main/java/org/lineageos/platform/internal/health/HealthInterfaceService.java
+index cd9be6d4..dcc5ab13 100644
+--- a/lineage/lib/main/java/org/lineageos/platform/internal/health/HealthInterfaceService.java
++++ b/lineage/lib/main/java/org/lineageos/platform/internal/health/HealthInterfaceService.java
+@@ -96,7 +96,7 @@ public class HealthInterfaceService extends LineageSystemService {
+     private final IBinder mService = new IHealthInterface.Stub() {
+         @Override
+         public boolean isChargingControlSupported() {
+-            return mCCC.isSupported();
++            return mCCC != null && mCCC.isSupported();
+         }
+ 
+         @Override
+@@ -163,22 +163,24 @@ public class HealthInterfaceService extends LineageSystemService {
+ 
+         @Override
+         public boolean isFastChargeSupported() {
+-            return mFCC.isSupported();
++            return mFCC != null && mFCC.isSupported();
+         }
+ 
+         @Override
+         public int[] getSupportedFastChargeModes() {
+-            return mFCC.getSupportedFastChargeModes();
++            return (mFCC != null && mFCC.isSupported())
++                    ? mFCC.getSupportedFastChargeModes() : new int[0];
+         }
+ 
+         @Override
+         public int getFastChargeMode() {
+-            return mFCC.getFastChargeMode();
++            return (mFCC != null && mFCC.isSupported())
++                    ? mFCC.getFastChargeMode() : 0;
+         }
+ 
+         @Override
+         public boolean setFastChargeMode(int mode) {
+-            return mFCC.setFastChargeMode(mode);
++            return mFCC != null && mFCC.isSupported() && mFCC.setFastChargeMode(mode);
+         }
+ 
+         @Override

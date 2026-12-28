@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Silly_p48m
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string-array name="charging_speed_entries">
+        <item>@string/charging_speed_hyper</item>
+        <item>@string/charging_speed_smart</item>
+        <item>@string/charging_speed_low_temp</item>
+    </string-array>
+
+    <string-array name="charging_speed_values" translatable="false">
+        <item>1:1</item>
+        <item>1:2</item>
+        <item>1:3</item>
+    </string-array>
+
+    <string-array name="charge_limit_entries">
+        <item>@string/charge_limit_off</item>
+        <item>@string/charge_limit_80</item>
+        <item>@string/charge_limit_85</item>
+        <item>@string/charge_limit_90</item>
+        <item>@string/charge_limit_95</item>
+    </string-array>
+
+    <string-array name="charge_limit_values" translatable="false">
+        <item>0</item>
+        <item>80</item>
+        <item>85</item>
+        <item>90</item>
+        <item>95</item>
+    </string-array>
+</resources>

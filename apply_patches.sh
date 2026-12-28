@@ -134,4 +134,7 @@ fi
 # 5. packages/apps/GameSpace: refresh rate lock via MIN/PEAK_REFRESH_RATE
 apply_git_patch "packages/apps/GameSpace" "$SCRIPT_DIR/patches/packages_apps_GameSpace/0001-fix-refresh-rate-lock.patch"
 
+# 6. lineage-sdk: X6885 Charging Control sysfs fallback + null-safe HealthInterfaceService
+apply_git_patch "lineage-sdk" "$SCRIPT_DIR/patches/lineage_sdk/0001-x6885-charging-control-sysfs.patch"
+
 exit "$STATUS"

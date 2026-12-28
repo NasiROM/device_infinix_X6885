@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Silly_p48m
+     SPDX-License-Identifier: Apache-2.0
+-->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/charging_parts_title">
+
+    <ListPreference
+        android:defaultValue="1:2"
+        android:entries="@array/charging_speed_entries"
+        android:entryValues="@array/charging_speed_values"
+        android:icon="@drawable/ic_speed"
+        android:key="charging_speed"
+        android:persistent="false"
+        android:summary="%s"
+        android:title="@string/charging_speed_title" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:icon="@drawable/ic_bypass"
+        android:key="bypass_charging"
+        android:persistent="false"
+        android:summary="@string/bypass_charging_summary"
+        android:title="@string/bypass_charging_title" />
+
+    <PreferenceCategory
+        android:key="charging_limit_category"
+        android:title="@string/charge_limit_category">
+
+        <ListPreference
+            android:defaultValue="0"
+            android:entries="@array/charge_limit_entries"
+            android:entryValues="@array/charge_limit_values"
+            android:key="charge_limit_fallback"
+            android:persistent="false"
+            android:summary="%s"
+            android:title="@string/charge_limit_title" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

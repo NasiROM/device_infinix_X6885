@@ -62,6 +62,11 @@ PRODUCT_PACKAGES += \
     X6885OneTap \
     privapp-permissions-x6885-onetap.xml
 
+# Native X6885 Charging Speed, Bypass, Charge Limit fallback & crDroid Raise-to-Wake
+PRODUCT_PACKAGES += \
+    X6885Parts \
+    privapp-permissions-x6885-parts.xml
+
 # Virtual A/B OTA runtime (required by Settings -> System -> Updater)
 PRODUCT_PACKAGES += \
     checkpoint_gc \

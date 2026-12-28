@@ -12,6 +12,11 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 WITH_GMS ?= true
 EVO_BUILD_TYPE ?= Unofficial
 EVO_MAINTAINER ?= silly_p48m
+# Set WITH_TRANSSION_CAMERA=true only when shipping an external TranssionCamera package
+# so default GitHub source builds keep Aperture.
+ifeq ($(WITH_TRANSSION_CAMERA),true)
+PRODUCT_NO_CAMERA := true
+endif
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 
 # Inherit device configuration (includes DolbyAtmos, vendor/mediatek/ims, overlays, DT2W, displayconfig)

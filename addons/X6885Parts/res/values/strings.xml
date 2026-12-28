@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Silly_p48m
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="charging_parts_title">Charging &amp; Power</string>
+    <string name="charging_parts_summary">Charging speed, bypass charging, and charge limit</string>
+
+    <string name="charging_speed_title">Charging speed</string>
+    <string name="charging_speed_hyper">Hyper Charge</string>
+    <string name="charging_speed_smart">Smart Charge</string>
+    <string name="charging_speed_low_temp">Low-Temp Charge</string>
+
+    <string name="bypass_charging_title">Bypass charging</string>
+    <string name="bypass_charging_summary">Power the phone directly from the charger while plugged in to reduce battery heat and wear</string>
+
+    <string name="charge_limit_category">Charge limit</string>
+    <string name="charge_limit_title">Stop charging at</string>
+    <string name="charge_limit_off">Off</string>
+    <string name="charge_limit_80">80%</string>
+    <string name="charge_limit_85">85%</string>
+    <string name="charge_limit_90">90%</string>
+    <string name="charge_limit_95">95%</string>
+
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+</resources>

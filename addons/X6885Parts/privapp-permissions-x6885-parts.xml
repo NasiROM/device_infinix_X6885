@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Silly_p48m
+     SPDX-License-Identifier: Apache-2.0
+-->
+<permissions>
+    <!--
+         X6885Parts runs as android.uid.system (system_app domain), which already has
+         stock vendor sepolicy RW access to sysfs_chgspeed_ctl_file and sysfs_aichg_file.
+         Only INTERACT_ACROSS_USERS has the privileged protectionLevel in Android 17
+         core/res/AndroidManifest.xml (DEVICE_POWER is signature|role[/module];
+         WAKE_LOCK, VIBRATE, and RECEIVE_BOOT_COMPLETED are normal).
+    -->
+    <privapp-permissions package="com.infinix.x6885.parts">
+        <permission name="android.permission.INTERACT_ACROSS_USERS" />
+    </privapp-permissions>
+</permissions>
