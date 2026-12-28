@@ -5,4 +5,8 @@
     <!-- X6885 optical FOD sits at (540, 2173) on 1080x2400 (90.5% down).
          Use the side "Do it later" text so the footer bar never overlaps the sensor. -->
     <bool name="config_useLegacyUdfpsUi">true</bool>
+
+    <!-- SenseProvider (co.aospa.sense) owns Camera 1 directly during Face Unlock enroll.
+         Prevents FaceEnrollPreviewFragment from opening Camera 1 and evicting SenseService (Error 2). -->
+    <bool name="config_face_enroll_hal_owns_camera">true</bool>
 </resources>
