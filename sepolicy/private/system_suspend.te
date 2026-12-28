@@ -1,0 +1,3 @@
+# Prebuilt stock vendor_a leaves one wakeup node under generic sysfs label;
+# coredomain.te:146 neverallow forbids allowing system_suspend read on generic sysfs.
+dontaudit system_suspend sysfs:file r_file_perms;

@@ -1,0 +1,140 @@
+diff --git a/services/core/java/com/android/server/health/HealthRegCallbackAidl.java b/services/core/java/com/android/server/health/HealthRegCallbackAidl.java
+index f506bc0d4..6febdfac9 100644
+--- a/services/core/java/com/android/server/health/HealthRegCallbackAidl.java
++++ b/services/core/java/com/android/server/health/HealthRegCallbackAidl.java
+@@ -113,6 +113,7 @@ public class HealthRegCallbackAidl {
+     private class HalInfoCallback extends IHealthInfoCallback.Stub {
+         @Override
+         public void healthInfoChanged(HealthInfo healthInfo) throws RemoteException {
++            Utils.normalizeBatteryCapacity(healthInfo);
+             mServiceInfoCallback.update(healthInfo);
+         }
+         @Override
+diff --git a/services/core/java/com/android/server/health/HealthServiceWrapperAidl.java b/services/core/java/com/android/server/health/HealthServiceWrapperAidl.java
+index 39b6c0707..475133277 100644
+--- a/services/core/java/com/android/server/health/HealthServiceWrapperAidl.java
++++ b/services/core/java/com/android/server/health/HealthServiceWrapperAidl.java
+@@ -122,7 +122,8 @@ class HealthServiceWrapperAidl extends HealthServiceWrapper {
+         try {
+             switch (id) {
+                 case BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER:
+-                    prop.setLong(service.getChargeCounterUah());
++                    prop.setLong(Utils.normalizeChargeCounterUah(
++                            service.getChargeCounterUah(), service));
+                     break;
+                 case BatteryManager.BATTERY_PROPERTY_CURRENT_NOW:
+                     prop.setLong(service.getCurrentNowMicroamps());
+@@ -218,7 +219,9 @@ class HealthServiceWrapperAidl extends HealthServiceWrapper {
+             return null;
+         }
+         try {
+-            return service.getHealthInfo();
++            HealthInfo info = service.getHealthInfo();
++            Utils.normalizeBatteryCapacity(info);
++            return info;
+         } catch (UnsupportedOperationException | ServiceSpecificException ex) {
+             return null;
+         }
+diff --git a/services/core/java/com/android/server/health/Utils.java b/services/core/java/com/android/server/health/Utils.java
+index 9edd061a4..1750b04ea 100644
+--- a/services/core/java/com/android/server/health/Utils.java
++++ b/services/core/java/com/android/server/health/Utils.java
+@@ -16,6 +16,11 @@
+ 
+ package com.android.server.health;
+ import android.annotation.Hide;
++import android.hardware.health.HealthInfo;
++import android.hardware.health.IHealth;
++import android.os.RemoteException;
++import android.os.ServiceSpecificException;
++import android.os.SystemProperties;
+ 
+ 
+ /**
+@@ -23,8 +28,86 @@ import android.annotation.Hide;
+  */
+ @Hide
+ public class Utils {
++    // Stock Infinix X6885 kernel reports charge_full, charge_full_design, and charge_counter
++    // in 10 uAh units (e.g. 516000 instead of 5160000 uAh). Only scale when reported capacity is
++    // still below 1 Ah (1,000,000 uAh) to avoid double-scaling if a future kernel fixes the unit.
++    private static final int X6885_TEN_UAH_SCALE = 10;
++    private static final int MIN_VALID_DESIGN_CAPACITY_UAH = 1_000_000;
++    private static final int MAX_SAFE_SCALE_UAH = Integer.MAX_VALUE / X6885_TEN_UAH_SCALE;
++    private static final boolean IS_X6885 =
++            "Infinix-X6885".equals(SystemProperties.get("ro.product.vendor.device", ""))
++                    || "Infinix-X6885".equals(SystemProperties.get("ro.product.device", ""));
++    // 0 = unknown, 1 = no scaling, 10 = kernel reports 10 uAh units.
++    private static volatile int sCapacityScale = 0;
++
+     private Utils() {}
+ 
++    private static int scaleIfNeeded(int value, int scale) {
++        if (scale > 1 && value > 0 && value <= MAX_SAFE_SCALE_UAH) {
++            return value * scale;
++        }
++        return value;
++    }
++
++    private static int detectCapacityScale(HealthInfo info) {
++        if (!IS_X6885 || info == null) {
++            return 1;
++        }
++        int design = info.batteryFullChargeDesignCapacityUah;
++        int full = info.batteryFullChargeUah;
++        if (design > 0) {
++            int scale = design < MIN_VALID_DESIGN_CAPACITY_UAH ? X6885_TEN_UAH_SCALE : 1;
++            sCapacityScale = scale;
++            return scale;
++        }
++        if (full > 0) {
++            int scale = full < MIN_VALID_DESIGN_CAPACITY_UAH ? X6885_TEN_UAH_SCALE : 1;
++            sCapacityScale = scale;
++            return scale;
++        }
++        return sCapacityScale > 0 ? sCapacityScale : 1;
++    }
++
++    /**
++     * Normalize battery capacity fields in {@link HealthInfo} to standard uAh units on X6885.
++     */
++    public static void normalizeBatteryCapacity(HealthInfo info) {
++        if (!IS_X6885 || info == null) {
++            return;
++        }
++        int scale = detectCapacityScale(info);
++        if (scale <= 1) {
++            return;
++        }
++        info.batteryFullChargeDesignCapacityUah =
++                scaleIfNeeded(info.batteryFullChargeDesignCapacityUah, scale);
++        info.batteryFullChargeUah =
++                scaleIfNeeded(info.batteryFullChargeUah, scale);
++        info.batteryChargeCounterUah =
++                scaleIfNeeded(info.batteryChargeCounterUah, scale);
++    }
++
++    /**
++     * Normalize charge counter values queried directly via {@link IHealth} to uAh units on X6885.
++     */
++    public static long normalizeChargeCounterUah(long chargeCounterUah, IHealth service) {
++        if (!IS_X6885 || chargeCounterUah <= 0) {
++            return chargeCounterUah;
++        }
++        int scale = sCapacityScale;
++        if (scale == 0 && service != null) {
++            try {
++                scale = detectCapacityScale(service.getHealthInfo());
++            } catch (RemoteException | UnsupportedOperationException | ServiceSpecificException e) {
++                return chargeCounterUah;
++            }
++        }
++        if (scale > 1 && chargeCounterUah <= Long.MAX_VALUE / scale) {
++            return chargeCounterUah * scale;
++        }
++        return chargeCounterUah;
++    }
++
+     /**
+      * Copy battery fields of {@link android.hardware.health.HealthInfo} V1. This excludes
+      * non-battery fields like {@link android.hardware.health.HealthInfo#diskStats diskStats} and

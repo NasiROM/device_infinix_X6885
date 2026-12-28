@@ -8,7 +8,7 @@
     <bool name="config_automatic_brightness_available">true</bool>
 
     <!-- 12-bit stock XOS brightness bounds (0.003922 = 16/4095 = 0.58 nits, safe above panel cutoff) -->
-    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.003922</item>
+    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.005882</item>
     <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.2</item>
     <item name="config_screenBrightnessSettingMaximumFloat" format="float" type="dimen">1.0</item>
     <item name="config_screenBrightnessDimFloat" format="float" type="dimen">0.05</item>
@@ -134,7 +134,7 @@
 
     <!-- Native 144Hz VTDR6126A AMOLED -->
     <integer name="config_defaultPeakRefreshRate">144</integer>
-    <integer name="config_defaultRefreshRate">0</integer>
+    <integer name="config_defaultRefreshRate">144</integer>
     <bool name="config_dozeAfterScreenOffByDefault">true</bool>
     <bool name="config_screen_off_udfps_enabled">true</bool>
     <bool name="config_screen_off_udfps_default_on">true</bool>

@@ -1,0 +1,12 @@
+diff --git a/configs/permissions/privapp-permissions-com.mediatek.ims.xml b/configs/permissions/privapp-permissions-com.mediatek.ims.xml
+index fe93e61..4791ccd 100644
+--- a/configs/permissions/privapp-permissions-com.mediatek.ims.xml
++++ b/configs/permissions/privapp-permissions-com.mediatek.ims.xml
+@@ -9,5 +9,7 @@
+         <permission name="android.permission.UPDATE_DEVICE_STATS"/>
+         <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
+         <permission name="android.permission.LOCATION_BYPASS"/>
++        <permission name="android.permission.READ_DEVICE_CONFIG"/>
++        <permission name="android.permission.MANAGE_MEDIA_PROJECTION"/>
+     </privapp-permissions>
+ </permissions>

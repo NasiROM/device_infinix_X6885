@@ -24,9 +24,11 @@ BOARD_KERNEL_BASE := 0x40000000
 BOARD_RAMDISK_OFFSET := 0x26f00000
 TARGET_NO_KERNEL := true
 TARGET_NO_KERNEL_OVERRIDE := true
+ifneq ($(wildcard kernel/infinix/X6885/boot.img),)
 BOARD_PREBUILT_BOOTIMAGE := kernel/infinix/X6885/boot.img
 BOARD_PREBUILT_VENDOR_BOOTIMAGE := kernel/infinix/X6885/vendor_boot.img
 BOARD_PREBUILT_DTBOIMAGE := kernel/infinix/X6885/dtbo.img
+endif
 
 # Partitions (exact MT6789_Android_scatter.xml sizes)
 BOARD_FLASH_BLOCK_SIZE := 262144

@@ -1,0 +1,3 @@
+# libprocessgroup reads /sys/fs/cgroup/cgroup.subtree_control when art_exec
+# configures cgroup v2 task profiles during dexopt.
+allow artd cgroup_v2:file r_file_perms;

@@ -48,3 +48,7 @@ PRODUCT_COPY_FILES += \
 
 # Original MediaTek IMS (AOSP 16 self-contained IMtkRadioExIms ImsService + VoLTE/VoWiFi RROs)
 $(call inherit-product, vendor/mediatek/ims/ims.mk)
+
+# Dolby Atmos (pairs with stock vendor_a libswdapaidl.so + odm_a vendor.dolby.dms.service)
+PRODUCT_PACKAGES += \
+    DolbyAtmos

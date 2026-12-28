@@ -1,6 +1,10 @@
 # Infinix Hot 60 Pro (X6885-OP) - Product Properties
-# Product identity (ro.product.product.*) is generated from PRODUCT_* in infinity_X6885.mk.
+# Product identity (ro.product.product.*) is generated from PRODUCT_* makefiles.
+
+# Optional Infinity-X About Phone metadata (harmless on other ROMs)
 ro.infinity.battery=5160 mAh
 ro.infinity.soc=MediaTek Helio G200
 ro.infinity.camera=50MP + 13MP
+
+# IMS / VoLTE
 persist.dbg.ims_volte_enable=1

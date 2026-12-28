@@ -20,6 +20,7 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 /**
  * Hardware UDFPS + DT2W helper for Infinix Hot 60 Pro (X6885-OP, jiiov/silead + VTDR6126A).
@@ -65,7 +66,9 @@ public final class X6885FodHelper {
     private static Runnable sFlushModeRunnable;
 
     private static IBinder sDeferredDisplayToken;
-    private static SurfaceControl.DesiredDisplayModeSpecs sDeferredModeSpecs;
+    private static SurfaceControl.DesiredDisplayModeSpecs[] sDeferredModeSpecs;
+    private static int sDeferredBacklightRaw = -1;
+    private static IntConsumer sBacklightFlusher;
 
     private X6885FodHelper() {}
 
@@ -122,7 +125,7 @@ public final class X6885FodHelper {
     }
 
     public static boolean shouldDeferDisplayModeSpecs(
-            IBinder displayToken, SurfaceControl.DesiredDisplayModeSpecs specs) {
+            IBinder displayToken, SurfaceControl.DesiredDisplayModeSpecs[] specs) {
         if (!isFodDevice()) {
             return false;
         }
@@ -152,7 +155,7 @@ public final class X6885FodHelper {
 
     private static void flushDeferredDisplayModeSpecs() {
         final IBinder token;
-        final SurfaceControl.DesiredDisplayModeSpecs specs;
+        final SurfaceControl.DesiredDisplayModeSpecs[] specs;
         synchronized (X6885FodHelper.class) {
             if (isDisplayModeChangeBlocked()) {
                 return;
@@ -306,6 +309,30 @@ public final class X6885FodHelper {
         }
     }
 
+    public static boolean deferBacklightIfHbm(int raw, IntConsumer flusher) {
+        if (!isFodDevice()) {
+            return false;
+        }
+        synchronized (X6885FodHelper.class) {
+            if (!sHbmOn || sModeLockUntil == 0L) {
+                return false;
+            }
+            sDeferredBacklightRaw = raw;
+            sBacklightFlusher = flusher;
+            return true;
+        }
+    }
+
+    public static void clearDeferredBacklight() {
+        if (!isFodDevice()) {
+            return;
+        }
+        synchronized (X6885FodHelper.class) {
+            sDeferredBacklightRaw = -1;
+            sBacklightFlusher = null;
+        }
+    }
+
     private static void setHbmLocked(boolean enable) {
         if (sHbmOn == enable) {
             return;
@@ -316,6 +343,19 @@ public final class X6885FodHelper {
         }
         Slog.i(TAG, "setHbm(" + enable + ")");
         writeNode(HBM_NODE, enable ? "1\n" : "0\n");
+        if (!enable && sDeferredBacklightRaw >= 0 && sBacklightFlusher != null) {
+            final int raw = sDeferredBacklightRaw;
+            final IntConsumer flusher = sBacklightFlusher;
+            sDeferredBacklightRaw = -1;
+            sBacklightFlusher = null;
+            getHandler().post(() -> {
+                try {
+                    flusher.accept(raw);
+                } catch (Throwable t) {
+                    Slog.w(TAG, "flush deferred backlight failed", t);
+                }
+            });
+        }
     }
 
     private static void setFpStatusLocked(boolean enable) {

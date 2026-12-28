@@ -1,0 +1,648 @@
+diff --git a/data/keyboards/Generic.kl b/data/keyboards/Generic.kl
+index 9d58278e31da..57c163c3f210 100644
+--- a/data/keyboards/Generic.kl
++++ b/data/keyboards/Generic.kl
+@@ -214,7 +214,7 @@ key 191   F21
+ key 192   F22
+ key 193   F23
+ key 194   F24
+-# key 195 (undefined)
++key 195   F10
+ # key 196 (undefined)
+ # key 197 (undefined)
+ # key 198 (undefined)
+@@ -496,3 +496,7 @@ sensor 0x02 ACCELEROMETER Z
+ sensor 0x03 GYROSCOPE X
+ sensor 0x04 GYROSCOPE Y
+ sensor 0x05 GYROSCOPE Z
++
++# Infinix Hot 60 Pro (X6885-OP) hardware keys
++key 254   F11
++key 605   STEM_PRIMARY
+diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt b/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt
+index a0c521219b53..1b48dca6b0c0 100644
+--- a/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt
++++ b/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt
+@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.IntOffset
+ import androidx.compose.ui.unit.IntRect
+ import androidx.compose.ui.unit.LayoutDirection
++import androidx.compose.ui.res.dimensionResource
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.em
+ import androidx.compose.ui.unit.max
+@@ -188,6 +189,29 @@ fun ContentScope.CollapsedShadeHeader(
+     val cutoutLocation = LocalDisplayCutout.current().location
+     val horizontalPadding =
+         max(LocalScreenCornerRadius.current / 2f, Shade.Dimensions.HorizontalPadding)
++    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
++    val hasCutoutAtStart =
++        if (isRtl) cutoutLocation == CutoutLocation.RIGHT else cutoutLocation == CutoutLocation.LEFT
++    val hasCutoutAtEnd =
++        if (isRtl) cutoutLocation == CutoutLocation.LEFT else cutoutLocation == CutoutLocation.RIGHT
++    val roundedCornerPadding = dimensionResource(R.dimen.rounded_corner_content_padding)
++    val statusBarPaddingStart = dimensionResource(R.dimen.status_bar_padding_start)
++    val statusBarPaddingEnd = dimensionResource(R.dimen.status_bar_padding_end)
++    val statusBarIconsPaddingEnd = dimensionResource(R.dimen.status_bar_icons_padding_end)
++    val statusBarPaddingTop = dimensionResource(R.dimen.status_bar_padding_top)
++    val startPadding =
++        maxOf(
++            (if (!hasCutoutAtStart) roundedCornerPadding else 0.dp) + statusBarPaddingStart,
++            horizontalPadding,
++        )
++    val endPadding =
++        maxOf(
++            (if (!hasCutoutAtEnd) roundedCornerPadding else 0.dp) +
++                statusBarPaddingEnd +
++                statusBarIconsPaddingEnd,
++            horizontalPadding,
++        )
++    val innerCutoutPadding = if (cutoutLocation == CutoutLocation.CENTER) 4.dp else 0.dp
+ 
+     val useExpandedTextFormat by
+         remember(cutoutLocation) {
+@@ -205,9 +229,13 @@ fun ContentScope.CollapsedShadeHeader(
+         startContent = {
+             Row(
+                 verticalAlignment = Alignment.CenterVertically,
+-                horizontalArrangement = Arrangement.spacedBy(5.dp),
++                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                 modifier =
+-                    Modifier.padding(horizontal = horizontalPadding)
++                    Modifier.padding(
++                            start = startPadding,
++                            top = statusBarPaddingTop,
++                            end = innerCutoutPadding,
++                        )
+                         .layoutId(ShadeHeader.LayoutId.StartContent),
+             ) {
+                 Clock(
+@@ -215,7 +243,7 @@ fun ContentScope.CollapsedShadeHeader(
+                     textColor = textColor,
+                     modifier =
+                         Modifier.sysuiResTag("expanded_header_clock")
+-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
++                            .defaultMinSize(minHeight = 48.dp)
+                             .wrapContentSize(Alignment.CenterStart),
+                 )
+                 VariableDayDate(
+@@ -231,7 +259,11 @@ fun ContentScope.CollapsedShadeHeader(
+                 Box(
+                     modifier =
+                         Modifier.fillMaxSize()
+-                            .padding(horizontal = horizontalPadding)
++                            .padding(
++                                start = innerCutoutPadding,
++                                top = statusBarPaddingTop,
++                                end = endPadding,
++                            )
+                             .layoutId(ShadeHeader.LayoutId.EndContent)
+                 ) {
+                     PrivacyChip(
+@@ -246,7 +278,11 @@ fun ContentScope.CollapsedShadeHeader(
+                     verticalAlignment = Alignment.CenterVertically,
+                     modifier =
+                         Modifier.element(ShadeHeader.Elements.CollapsedContentEnd)
+-                            .padding(horizontal = horizontalPadding)
++                            .padding(
++                                start = innerCutoutPadding,
++                                top = statusBarPaddingTop,
++                                end = endPadding,
++                            )
+                             .layoutId(ShadeHeader.LayoutId.EndContent),
+                 ) {
+                     if (isSplitShade) {
+diff --git a/packages/SystemUI/res/xml/qqs_header.xml b/packages/SystemUI/res/xml/qqs_header.xml
+index b87397cbeaf8..7753b28f77e6 100644
+--- a/packages/SystemUI/res/xml/qqs_header.xml
++++ b/packages/SystemUI/res/xml/qqs_header.xml
+@@ -25,7 +25,7 @@
+         android:id="@+id/clock">
+         <Layout
+             android:layout_width="wrap_content"
+-            android:layout_height="@dimen/large_screen_shade_header_min_height"
++            android:layout_height="@dimen/new_qs_header_non_clickable_element_height"
+             app:layout_constraintStart_toStartOf="@id/begin_guide"
+             app:layout_constraintTop_toTopOf="parent"
+             app:layout_constraintBottom_toBottomOf="@id/qqs_header_bottom_guideline"
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt b/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt
+index a7c9ffdec058..00a949a5d556 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/ui/view/UdfpsTouchOverlay.kt
+@@ -62,9 +62,15 @@ class UdfpsTouchOverlay(context: Context, attrs: AttributeSet?) : FrameLayout(co
+     }
+ 
+     private fun doIlluminate(surface: Surface?, onDisplayConfigured: Runnable?) {
+-        udfpsDisplayMode?.enable {
++        android.util.Log.d("UdfpsTouchOverlay", "doIlluminate sensorRect=$sensorRect")
++        ghbmView?.drawIlluminationDot(RectF(sensorRect))
++        val displayMode = udfpsDisplayMode
++        if (displayMode != null) {
++            displayMode.enable {
++                onDisplayConfigured?.run()
++            }
++        } else {
+             onDisplayConfigured?.run()
+-            ghbmView?.drawIlluminationDot(RectF(sensorRect))
+         }
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt
+index 4d87c2453753..e035c6e116db 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DeviceEntryIconViewModel.kt
+@@ -195,7 +195,12 @@ constructor(
+         }
+     }
+ 
+-    val useBackgroundProtection: StateFlow<Boolean> = isUdfpsSupported
++    val useBackgroundProtection: StateFlow<Boolean> =
++        combine(isUdfpsSupported, deviceEntryUdfpsInteractor.isUdfpsEnrolledAndEnabled) {
++            udfpsSupported,
++            udfpsEnrolled ->
++            udfpsSupported && udfpsEnrolled
++        }.stateIn(scope = scope, started = SharingStarted.Eagerly, initialValue = false)
+     val burnInOffsets: Flow<BurnInOffsets> =
+         deviceEntryUdfpsInteractor.isUdfpsEnrolledAndEnabled
+             .flatMapLatest { udfpsEnrolled ->
+diff --git a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt b/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
+index abdd00e7cc9b..0bd8e8d4bf74 100644
+--- a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
++++ b/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
+@@ -680,8 +680,11 @@ constructor(
+         val cutout = insets.displayCutout.also { this.cutout = it }
+ 
+         val sbInsets: Insets = insetsProvider.getStatusBarContentInsetsForCurrentRotation()
+-        val cutoutLeft = sbInsets.left
+-        val cutoutRight = sbInsets.right
++        val sbPadStart = resources.getDimensionPixelSize(R.dimen.status_bar_padding_start)
++        val sbPadEnd = resources.getDimensionPixelSize(R.dimen.status_bar_padding_end)
++        val sbPadTop = resources.getDimensionPixelSize(R.dimen.status_bar_padding_top)
++        val cutoutLeft = sbInsets.left + sbPadStart
++        val cutoutRight = sbInsets.right + sbPadEnd
+         val hasCornerCutout: Boolean = insetsProvider.currentRotationHasCornerCutout()
+         updateQQSPaddings()
+         // Set these guides as the left/right limits for content that lives in the top row, using
+@@ -711,7 +714,7 @@ constructor(
+                     )
+             }
+ 
+-        view.setPadding(view.paddingLeft, sbInsets.top, view.paddingRight, view.paddingBottom)
++        view.setPadding(view.paddingLeft, maxOf(sbInsets.top, sbPadTop / 2), view.paddingRight, view.paddingBottom)
+         view.updateAllConstraints(changes)
+         updateBatteryMode()
+     }
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarView.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarView.java
+index cbf48a17aa82..22307ff9e9f3 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarView.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarView.java
+@@ -199,9 +199,10 @@ public class KeyguardStatusBarView extends RelativeLayout {
+ 
+     private void updateCarrierLabelMargin() {
+         MarginLayoutParams lp = (MarginLayoutParams) mCarrierLabel.getLayoutParams();
+-        int marginStart = calculateMargin(
++        int baseMargin = Math.max(
+                 getResources().getDimensionPixelSize(R.dimen.keyguard_carrier_text_margin),
+-                mPadding.left);
++                getResources().getDimensionPixelSize(R.dimen.status_bar_padding_start));
++        int marginStart = calculateMargin(baseMargin, mPadding.left);
+         lp.setMarginStart(marginStart);
+         mCarrierLabel.setLayoutParams(lp);
+     }
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java
+index ef27457d5114..79713c27b078 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java
+@@ -133,8 +133,14 @@ public class AidlResponseHandler extends ISessionCallback.Stub {
+ 
+     @Override
+     public void onAcquired(byte info, int vendorCode) {
+-        handleResponse(AcquisitionClient.class, (c) -> c.onAcquired(
+-                AidlConversionUtils.toFrameworkAcquiredInfo(info), vendorCode));
++        int fwInfo = AidlConversionUtils.toFrameworkAcquiredInfo(info);
++        if (X6885FodHelper.isFodDevice()) {
++            Slog.i(TAG, "onAcquired fw=" + fwInfo + " raw=" + info + " vendor=" + vendorCode);
++            if (fwInfo == 6 && (vendorCode == 2 || vendorCode == 3)) {
++                return;
++            }
++        }
++        handleResponse(AcquisitionClient.class, (c) -> c.onAcquired(fwInfo, vendorCode));
+     }
+ 
+     /**
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
+index 51fc0b3e0da4..3f1fc322dcaf 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
+@@ -178,8 +178,12 @@ public class FingerprintAuthenticationClient
+             ArrayList<Byte> token) {
+         super.onAuthenticated(identifier, authenticated, token);
+         handleLockout(authenticated);
++        if (!authenticated) {
++            X6885FodHelper.onSampleCaptured();
++        }
+         if (authenticated) {
+             mState = STATE_STOPPED;
++            X6885FodHelper.onClientStop();
+             mSensorOverlays.hide(getSensorId());
+             mAuthenticationStateListeners.onAuthenticationSucceeded(
+                     new AuthenticationSucceededInfo.Builder(BiometricSourceType.FINGERPRINT,
+@@ -267,6 +271,7 @@ public class FingerprintAuthenticationClient
+             BiometricNotificationUtils.showBadCalibrationNotification(getContext());
+         }
+ 
++        X6885FodHelper.onClientStop();
+         mSensorOverlays.hide(getSensorId());
+         mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
+                 .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
+@@ -275,6 +280,7 @@ public class FingerprintAuthenticationClient
+ 
+     @Override
+     protected void startHalOperation() {
++        X6885FodHelper.onClientStart(this);
+         mSensorOverlays.show(getSensorId(), getRequestReason(), this);
+         mAuthenticationStateListeners.onAuthenticationStarted(new AuthenticationStartedInfo
+                 .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
+@@ -337,6 +343,7 @@ public class FingerprintAuthenticationClient
+ 
+     @Override
+     protected void stopHalOperation() {
++        X6885FodHelper.onClientStop();
+         mSensorOverlays.hide(getSensorId());
+         mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
+                 .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
+@@ -364,6 +371,7 @@ public class FingerprintAuthenticationClient
+         try {
+             mIsPointerDown = true;
+             mState = STATE_STARTED;
++            X6885FodHelper.onFingerDown(this);
+ 
+             final AidlSession session = getFreshDaemon();
+             if (session.hasContextMethods()) {
+@@ -384,6 +392,7 @@ public class FingerprintAuthenticationClient
+         try {
+             mIsPointerDown = false;
+             mState = STATE_STARTED_PAUSED_ATTEMPTED;
++            X6885FodHelper.onFingerUp();
+ 
+             final AidlSession session = getFreshDaemon();
+             if (session.hasContextMethods()) {
+@@ -414,6 +423,9 @@ public class FingerprintAuthenticationClient
+ 
+     @Override
+     public void onUdfpsUiEvent(@FingerprintManager.UdfpsUiEvent int event) {
++        if (X6885FodHelper.handleUdfpsUiEvent(event)) {
++            return;
++        }
+         try {
+             if (event == FingerprintManager.UDFPS_UI_READY) {
+                 getFreshDaemon().getSession().onUiReady();
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java
+index 776435d5abc8..7bd362ed8f91 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintEnrollClient.java
+@@ -150,7 +150,11 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+         mSensorOverlays.ifUdfps(
+                 controller -> controller.onEnrollmentProgress(getSensorId(), remaining));
+ 
++        if (remaining > 0) {
++            X6885FodHelper.onSampleCaptured();
++        }
+         if (remaining == 0) {
++            X6885FodHelper.onClientStop();
+             mSensorOverlays.hide(getSensorId());
+             mAuthenticationStateListeners.onAuthenticationStopped(
+                     new AuthenticationStoppedInfo.Builder(
+@@ -211,6 +215,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+         );
+         super.onError(errorCode, vendorCode);
+ 
++        X6885FodHelper.onClientStop();
+         mSensorOverlays.hide(getSensorId());
+         mAuthenticationStateListeners.onAuthenticationStopped(
+                 new AuthenticationStoppedInfo.Builder(BiometricSourceType.FINGERPRINT,
+@@ -226,6 +231,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+ 
+     @Override
+     protected void startHalOperation() {
++        X6885FodHelper.onClientStart(this);
+         mSensorOverlays.show(getSensorId(),
+                 getRequestReasonFromFingerprintEnrollReason(mEnrollReason), this);
+         mAuthenticationStateListeners.onAuthenticationStarted(new AuthenticationStartedInfo
+@@ -275,6 +281,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+ 
+     @Override
+     protected void stopHalOperation() {
++        X6885FodHelper.onClientStop();
+         mSensorOverlays.hide(getSensorId());
+         mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
+                 .Builder(BiometricSourceType.FINGERPRINT,
+@@ -299,6 +306,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+     public void onPointerDown(PointerContext pc) {
+         try {
+             mIsPointerDown = true;
++            X6885FodHelper.onFingerDown(this);
+ 
+             final AidlSession session = getFreshDaemon();
+             if (session.hasContextMethods()) {
+@@ -318,6 +326,7 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+     public void onPointerUp(PointerContext pc) {
+         try {
+             mIsPointerDown = false;
++            X6885FodHelper.onFingerUp();
+ 
+             final AidlSession session = getFreshDaemon();
+             if (session.hasContextMethods()) {
+@@ -339,6 +348,9 @@ public class FingerprintEnrollClient extends EnrollClient<AidlSession> implement
+ 
+     @Override
+     public void onUdfpsUiEvent(@FingerprintManager.UdfpsUiEvent int event) {
++        if (X6885FodHelper.handleUdfpsUiEvent(event)) {
++            return;
++        }
+         try {
+             switch (event) {
+                 case FingerprintManager.UDFPS_UI_OVERLAY_SHOWN:
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
+index 99b2e47be0b9..a83aea101150 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
+@@ -32,6 +32,7 @@ import android.hardware.biometrics.fingerprint.IFingerprint;
+ import android.hardware.biometrics.fingerprint.ISession;
+ import android.hardware.biometrics.fingerprint.SensorProps;
+ import android.hardware.fingerprint.FingerprintManager;
++import android.hardware.fingerprint.FingerprintSensorProperties;
+ import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
+ import android.os.Binder;
+ import android.os.Handler;
+@@ -219,23 +220,36 @@ public class Sensor {
+                         info.softwareVersion));
+             }
+         }
++        int sensorType = prop.sensorType;
++        boolean halControlsIllumination = prop.halControlsIllumination;
++        boolean halHandlesDisplayTouches = prop.halHandlesDisplayTouches;
++        List<SensorLocationInternal> locations = !workaroundLocations.isEmpty()
++                ? workaroundLocations :
++                Arrays.stream(prop.sensorLocations).map(location ->
++                                new SensorLocationInternal(
++                                        location.display,
++                                        location.sensorLocationX,
++                                        location.sensorLocationY,
++                                        location.sensorRadius,
++                                        location.sensorLocationData))
++                        .collect(Collectors.toList());
++        if (X6885FodHelper.isFodDevice()
++                && sensorType != FingerprintSensorProperties.TYPE_UDFPS_OPTICAL
++                && sensorType != FingerprintSensorProperties.TYPE_UDFPS_ULTRASONIC) {
++            sensorType = FingerprintSensorProperties.TYPE_UDFPS_OPTICAL;
++            halControlsIllumination = false;
++            halHandlesDisplayTouches = false;
++            locations = X6885FodHelper.getSensorLocations();
++        }
+         return new FingerprintSensorPropertiesInternal(prop.commonProps.sensorId,
+                 prop.commonProps.sensorStrength,
+                 prop.commonProps.maxEnrollmentsPerUser,
+                 componentInfo,
+-                prop.sensorType,
+-                prop.halControlsIllumination,
+-                prop.halHandlesDisplayTouches,
++                sensorType,
++                halControlsIllumination,
++                halHandlesDisplayTouches,
+                 resetLockoutRequiresHardwareAuthToken,
+-                !workaroundLocations.isEmpty() ? workaroundLocations :
+-                        Arrays.stream(prop.sensorLocations).map(location ->
+-                                        new SensorLocationInternal(
+-                                                location.display,
+-                                                location.sensorLocationX,
+-                                                location.sensorLocationY,
+-                                                location.sensorRadius,
+-                                                location.sensorLocationData))
+-                                .collect(Collectors.toList()));
++                locations);
+     }
+ 
+     @NonNull public Supplier<AidlSession> getLazySession() {
+diff --git a/services/core/java/com/android/server/display/LocalDisplayAdapter.java b/services/core/java/com/android/server/display/LocalDisplayAdapter.java
+index 870fb47bda79..9025eb3edf42 100644
+--- a/services/core/java/com/android/server/display/LocalDisplayAdapter.java
++++ b/services/core/java/com/android/server/display/LocalDisplayAdapter.java
+@@ -1834,6 +1834,10 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+ 
+         public boolean setDesiredDisplayModeSpecs(
+                 IBinder applyToken, SurfaceControl.DesiredDisplayModeSpecs[] specs) {
++            if (com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper
++                    .shouldDeferDisplayModeSpecs(applyToken, specs)) {
++                return true;
++            }
+             return SurfaceControl.setDesiredDisplayModeSpecs(applyToken, specs);
+         }
+ 
+diff --git a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+index 6d49ea5bcda3..9b119489a8be 100644
+--- a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
++++ b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+@@ -2938,6 +2938,9 @@ public class DisplayModeDirector {
+ 
+         @GuardedBy("mLock")
+         private void updateVoteLocked(int displayId, boolean enabled, int votePriority) {
++            if (com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper.isFodDevice()) {
++                return;
++            }
+             final Vote vote;
+             if (enabled) {
+                 float maxRefreshRate = DisplayModeDirector.this.getMaxRefreshRateLocked(displayId);
+diff --git a/services/core/java/com/android/server/health/HealthRegCallbackAidl.java b/services/core/java/com/android/server/health/HealthRegCallbackAidl.java
+index 90a2f480643d..214ceefb35f4 100644
+--- a/services/core/java/com/android/server/health/HealthRegCallbackAidl.java
++++ b/services/core/java/com/android/server/health/HealthRegCallbackAidl.java
+@@ -113,6 +113,7 @@ public class HealthRegCallbackAidl {
+     private class HalInfoCallback extends IHealthInfoCallback.Stub {
+         @Override
+         public void healthInfoChanged(HealthInfo healthInfo) throws RemoteException {
++            Utils.normalizeBatteryCapacity(healthInfo);
+             mServiceInfoCallback.update(healthInfo);
+         }
+         @Override
+diff --git a/services/core/java/com/android/server/health/HealthServiceWrapperAidl.java b/services/core/java/com/android/server/health/HealthServiceWrapperAidl.java
+index 2600d4b12815..59cd2874e495 100644
+--- a/services/core/java/com/android/server/health/HealthServiceWrapperAidl.java
++++ b/services/core/java/com/android/server/health/HealthServiceWrapperAidl.java
+@@ -122,7 +122,8 @@ class HealthServiceWrapperAidl extends HealthServiceWrapper {
+         try {
+             switch (id) {
+                 case BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER:
+-                    prop.setLong(service.getChargeCounterUah());
++                    prop.setLong(Utils.normalizeChargeCounterUah(
++                            service.getChargeCounterUah(), service));
+                     break;
+                 case BatteryManager.BATTERY_PROPERTY_CURRENT_NOW:
+                     prop.setLong(service.getCurrentNowMicroamps());
+@@ -218,7 +219,9 @@ class HealthServiceWrapperAidl extends HealthServiceWrapper {
+             return null;
+         }
+         try {
+-            return service.getHealthInfo();
++            HealthInfo info = service.getHealthInfo();
++            Utils.normalizeBatteryCapacity(info);
++            return info;
+         } catch (UnsupportedOperationException | ServiceSpecificException ex) {
+             return null;
+         }
+diff --git a/services/core/java/com/android/server/health/Utils.java b/services/core/java/com/android/server/health/Utils.java
+index 354c1bc05675..82e9d48a8387 100644
+--- a/services/core/java/com/android/server/health/Utils.java
++++ b/services/core/java/com/android/server/health/Utils.java
+@@ -16,14 +16,91 @@
+ 
+ package com.android.server.health;
+ 
++import android.hardware.health.HealthInfo;
++import android.hardware.health.IHealth;
++import android.os.RemoteException;
++import android.os.ServiceSpecificException;
++import android.os.SystemProperties;
++
+ /**
+  * Utils for {@link om.android.server.BatteryService} to deal with health info structs.
+  *
+  * @hide
+  */
+ public class Utils {
++    // Stock Infinix X6885 kernel reports charge_full, charge_full_design, and charge_counter
++    // in 10 uAh units (e.g. 516000 instead of 5160000 uAh). Only scale when reported capacity is
++    // still below 1 Ah (1,000,000 uAh) to avoid double-scaling if a future kernel fixes the unit.
++    private static final int X6885_TEN_UAH_SCALE = 10;
++    private static final int MIN_VALID_DESIGN_CAPACITY_UAH = 1_000_000;
++    private static final int MAX_SAFE_SCALE_UAH = Integer.MAX_VALUE / X6885_TEN_UAH_SCALE;
++    private static final boolean IS_X6885 =
++            "Infinix-X6885".equals(SystemProperties.get("ro.product.vendor.device", ""))
++                    || "Infinix-X6885".equals(SystemProperties.get("ro.product.device", ""));
++    private static volatile int sCapacityScale = 0;
++
+     private Utils() {}
+ 
++    private static int scaleIfNeeded(int value, int scale) {
++        if (scale > 1 && value > 0 && value <= MAX_SAFE_SCALE_UAH) {
++            return value * scale;
++        }
++        return value;
++    }
++
++    private static int detectCapacityScale(HealthInfo info) {
++        if (!IS_X6885 || info == null) {
++            return 1;
++        }
++        int design = info.batteryFullChargeDesignCapacityUah;
++        int full = info.batteryFullChargeUah;
++        if (design > 0) {
++            int scale = design < MIN_VALID_DESIGN_CAPACITY_UAH ? X6885_TEN_UAH_SCALE : 1;
++            sCapacityScale = scale;
++            return scale;
++        }
++        if (full > 0) {
++            int scale = full < MIN_VALID_DESIGN_CAPACITY_UAH ? X6885_TEN_UAH_SCALE : 1;
++            sCapacityScale = scale;
++            return scale;
++        }
++        return sCapacityScale > 0 ? sCapacityScale : 1;
++    }
++
++    public static void normalizeBatteryCapacity(HealthInfo info) {
++        if (!IS_X6885 || info == null) {
++            return;
++        }
++        int scale = detectCapacityScale(info);
++        if (scale <= 1) {
++            return;
++        }
++        info.batteryFullChargeDesignCapacityUah =
++                scaleIfNeeded(info.batteryFullChargeDesignCapacityUah, scale);
++        info.batteryFullChargeUah =
++                scaleIfNeeded(info.batteryFullChargeUah, scale);
++        info.batteryChargeCounterUah =
++                scaleIfNeeded(info.batteryChargeCounterUah, scale);
++    }
++
++    public static long normalizeChargeCounterUah(long chargeCounterUah, IHealth service) {
++        if (!IS_X6885 || chargeCounterUah <= 0) {
++            return chargeCounterUah;
++        }
++        int scale = sCapacityScale;
++        if (scale == 0 && service != null) {
++            try {
++                scale = detectCapacityScale(service.getHealthInfo());
++            } catch (RemoteException | UnsupportedOperationException | ServiceSpecificException e) {
++                return chargeCounterUah;
++            }
++        }
++        if (scale > 1 && chargeCounterUah <= Long.MAX_VALUE / scale) {
++            return chargeCounterUah * scale;
++        }
++        return chargeCounterUah;
++    }
++
+     /**
+      * Copy battery fields of {@link android.hardware.health.HealthInfo} V1. This excludes
+      * non-battery fields like {@link android.hardware.health.HealthInfo#diskStats diskStats} and
+diff --git a/services/core/java/com/android/server/lights/LightsService.java b/services/core/java/com/android/server/lights/LightsService.java
+index 08215af21d47..68bac437d9ea 100644
+--- a/services/core/java/com/android/server/lights/LightsService.java
++++ b/services/core/java/com/android/server/lights/LightsService.java
+@@ -43,6 +43,7 @@ import android.os.Trace;
+ import android.provider.Settings;
+ import android.text.TextUtils;
+ import android.util.IntArray;
++import android.util.MathUtils;
+ import android.util.Slog;
+ import android.util.SparseArray;
+ 
+@@ -673,6 +674,25 @@ public class LightsService extends SystemService {
+                             + ": brightness=" + brightness);
+                     return;
+                 }
++                // X6885-OP stock XOS 12-bit backlight HAL bypass (raw >= 20 keeps min slider comfortably dim & lit)
++                if (mHwLight.type == android.hardware.light.LightType.BACKLIGHT) {
++                    int raw = (brightness <= 0.0f) ? 0
++                            : Math.max(20, Math.round(MathUtils.constrainedMap(
++                                    0.00293041f, 4095.0f, 0.0f, 1.0f, brightness)));
++                    if (raw == 0) {
++                        com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper
++                                .clearDeferredBacklight();
++                    } else if (com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper
++                            .deferBacklightIfHbm(raw, r -> {
++                                synchronized (LightImpl.this) {
++                                    setLightLocked(r, LIGHT_FLASH_HARDWARE, 100, 100, 0);
++                                }
++                            })) {
++                        return;
++                    }
++                    setLightLocked(raw, LIGHT_FLASH_HARDWARE, 100, 100, 0);
++                    return;
++                }
+                 int brightnessInt = BrightnessSynchronizer.brightnessFloatToInt(brightness);
+                 int color = brightnessInt & 0x000000ff;
+                 color = 0xff000000 | (color << 16) | (color << 8) | color;
+diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
+index 010e21c08439..75fbb22bdcaa 100644
+--- a/services/core/java/com/android/server/power/PowerManagerService.java
++++ b/services/core/java/com/android/server/power/PowerManagerService.java
+@@ -1589,6 +1589,8 @@ public final class PowerManagerService extends SystemService
+             // Go.
+             readConfigurationLocked();
+             updateSettingsLocked();
++            com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper
++                    .setDoubleTapWake(mDoubleTapWakeEnabled);
+             if (mFeatureFlags.isEarlyScreenTimeoutDetectorEnabled()) {
+                 mScreenTimeoutOverridePolicy = new ScreenTimeoutOverridePolicy(mContext,
+                         mScreenTimeoutConstants.getMinimumScreenOffTimeoutConfigLocked(),
+@@ -1822,6 +1824,8 @@ public final class PowerManagerService extends SystemService
+             if (doubleTapWakeEnabled != mDoubleTapWakeEnabled) {
+                 mDoubleTapWakeEnabled = doubleTapWakeEnabled;
+                 mNativeWrapper.nativeSetPowerMode(Mode.DOUBLE_TAP_TO_WAKE, mDoubleTapWakeEnabled);
++                com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper
++                        .setDoubleTapWake(mDoubleTapWakeEnabled);
+             }
+         }
+ 

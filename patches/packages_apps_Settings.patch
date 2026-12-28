@@ -1,0 +1,216 @@
+diff --git a/src/com/android/settings/biometrics/fingerprint/FingerprintEnrollFindSensor.java b/src/com/android/settings/biometrics/fingerprint/FingerprintEnrollFindSensor.java
+index 71a811ff34f..99daca32a34 100644
+--- a/src/com/android/settings/biometrics/fingerprint/FingerprintEnrollFindSensor.java
++++ b/src/com/android/settings/biometrics/fingerprint/FingerprintEnrollFindSensor.java
+@@ -161,23 +161,33 @@ public class FingerprintEnrollFindSensor extends BiometricEnrollBase implements
+ 
+         // This is an entry point for SetNewPasswordController, e.g.
+         // adb shell am start -a android.app.action.SET_NEW_PASSWORD
+-        if (mToken == null && BiometricUtils.containsGatekeeperPasswordHandle(getIntent())) {
+-            fingerprintManager.generateChallenge(mUserId, (sensorId, userId, challenge) -> {
+-                mChallenge = challenge;
+-                mSensorId = sensorId;
+-                mToken = BiometricUtils.requestGatekeeperHat(this, getIntent(), mUserId, challenge);
+-
+-                // Put this into the intent. This is really just to work around the fact that the
+-                // enrollment sidecar gets the HAT from the activity's intent, rather than having
+-                // it passed in.
+-                getIntent().putExtra(ChooseLockSettingsHelper.EXTRA_KEY_CHALLENGE_TOKEN, mToken);
+-
+-                // Do not start looking for fingerprint if this activity is re-created because it is
+-                // waiting for activity result from enrolling activity.
+-                if (!mNextClicked) {
+-                    startLookingForFingerprint();
+-                }
+-            });
++        boolean waitingForToken = false;
++        if (mToken == null && !mLaunchedConfirmLock
++                && BiometricUtils.containsGatekeeperPasswordHandle(getIntent())) {
++            final long gkPwHandle = BiometricUtils.getGatekeeperPasswordHandle(getIntent());
++            waitingForToken = true;
++            if (gkPwHandle == 0L) {
++                recoverFromInvalidGatekeeperHandle("Invalid 0L Gatekeeper password handle", null);
++            } else {
++                fingerprintManager.generateChallenge(mUserId, (sensorId, userId, challenge) -> {
++                    if (isFinishing() || isDestroyed()) {
++                        Log.w(TAG, "Activity finishing before challenge callback launched.");
++                        return;
++                    }
++                    mChallenge = challenge;
++                    mSensorId = sensorId;
++                    try {
++                        final byte[] token = BiometricUtils.requestGatekeeperHat(
++                                this, getIntent(), mUserId, challenge);
++                        onGatekeeperTokenReady(token);
++                    } catch (BiometricUtils.GatekeeperCredentialNotMatchException e) {
++                        recoverFromInvalidGatekeeperHandle(
++                                "Unable to request Gatekeeper HAT; re-confirming credential", e);
++                    }
++                });
++            }
++        } else if (mToken == null && mLaunchedConfirmLock) {
++            waitingForToken = true;
+         } else if (mToken != null) {
+             // Do not start looking for fingerprint if this activity is re-created because it is
+             // waiting for activity result from enrolling activity.
+@@ -193,6 +203,9 @@ public class FingerprintEnrollFindSensor extends BiometricEnrollBase implements
+         mAnimation = null;
+         if (mCanAssumeUdfps) {
+             enableUdfpsLottieAndNextButton();
++            if (waitingForToken) {
++                setUdfpsPrimaryButtonEnabled(false);
++            }
+         } else if (mCanAssumeStandaloneFps && isDesktopFingerprintSensorLocationEnabled()) {
+             setAnimationForStandaloneFps(location);
+         } else if (!mCanAssumeSfps) {
+@@ -397,7 +410,7 @@ public class FingerprintEnrollFindSensor extends BiometricEnrollBase implements
+ 
+     @Override
+     protected boolean shouldFinishWhenBackgrounded() {
+-        return super.shouldFinishWhenBackgrounded() && !mNextClicked;
++        return super.shouldFinishWhenBackgrounded() && !mNextClicked && !mLaunchedConfirmLock;
+     }
+ 
+     @Override
+@@ -410,10 +423,59 @@ public class FingerprintEnrollFindSensor extends BiometricEnrollBase implements
+     }
+ 
+     private void onStartButtonClick(View view) {
++        if (isFinishing() || mToken == null) {
++            return;
++        }
+         mNextClicked = true;
+         startActivityForResult(getFingerprintEnrollingIntent(), ENROLL_REQUEST);
+     }
+ 
++    private void onGatekeeperTokenReady(@NonNull byte[] token) {
++        mToken = token;
++        // Put this into the intent. This is really just to work around the fact that the
++        // enrollment sidecar gets the HAT from the activity's intent, rather than having
++        // it passed in.
++        getIntent().putExtra(ChooseLockSettingsHelper.EXTRA_KEY_CHALLENGE_TOKEN, mToken);
++        setUdfpsPrimaryButtonEnabled(true);
++        // Do not start looking for fingerprint if this activity is re-created because it is
++        // waiting for activity result from enrolling activity.
++        if (!mNextClicked) {
++            startLookingForFingerprint();
++        }
++    }
++
++    private void setUdfpsPrimaryButtonEnabled(boolean enabled) {
++        if (mCanAssumeUdfps && mFooterBarMixin != null
++                && mFooterBarMixin.getPrimaryButton() != null) {
++            mFooterBarMixin.getPrimaryButton().setEnabled(enabled);
++        }
++    }
++
++    private void recoverFromInvalidGatekeeperHandle(
++            @NonNull String reason, @Nullable Throwable e) {
++        if (e != null) {
++            Log.w(TAG, reason, e);
++        } else {
++            Log.w(TAG, reason);
++        }
++        getIntent().removeExtra(ChooseLockSettingsHelper.EXTRA_KEY_GK_PW_HANDLE);
++        launchConfirmLock(R.string.security_settings_fingerprint_preference_title);
++    }
++
++    private void handleConfirmLockGatekeeperResult(@NonNull Intent data, long challenge) {
++        try {
++            final byte[] token = BiometricUtils.requestGatekeeperHat(
++                    this, data, mUserId, challenge);
++            onGatekeeperTokenReady(token);
++        } catch (BiometricUtils.GatekeeperCredentialNotMatchException e) {
++            Log.e(TAG, "Unable to request Gatekeeper HAT after credential confirmation", e);
++            setResult(RESULT_TIMEOUT);
++            finish();
++        } finally {
++            BiometricUtils.removeGatekeeperPasswordHandle(this, data);
++        }
++    }
++
+     protected void onSkipButtonClick(View view) {
+         stopLookingForFingerprint();
+         setResult(RESULT_SKIP);
+@@ -454,15 +516,41 @@ public class FingerprintEnrollFindSensor extends BiometricEnrollBase implements
+         }
+ 
+         if (requestCode == CONFIRM_REQUEST) {
++            mLaunchedConfirmLock = false;
+             if (resultCode == RESULT_OK && data != null) {
+-                throw new IllegalStateException("Pretty sure this is dead code");
+-                /*
+-                mToken = data.getByteArrayExtra(ChooseLockSettingsHelper.EXTRA_KEY_CHALLENGE_TOKEN);
+-                overridePendingTransition(R.anim.sud_slide_next_in, R.anim.sud_slide_next_out);
+-                getIntent().putExtra(ChooseLockSettingsHelper.EXTRA_KEY_CHALLENGE_TOKEN, mToken);
+-                startLookingForFingerprint();
+-                */
++                if (BiometricUtils.containsGatekeeperPasswordHandle(data)) {
++                    if (mChallenge != -1L) {
++                        handleConfirmLockGatekeeperResult(data, mChallenge);
++                    } else {
++                        final FingerprintManager fpm = Utils.getFingerprintManagerOrNull(this);
++                        if (fpm == null) {
++                            BiometricUtils.removeGatekeeperPasswordHandle(this, data);
++                            setResult(RESULT_TIMEOUT);
++                            finish();
++                            return;
++                        }
++                        fpm.generateChallenge(mUserId, (sensorId, userId, challenge) -> {
++                            if (isFinishing() || isDestroyed()) {
++                                BiometricUtils.removeGatekeeperPasswordHandle(this, data);
++                                return;
++                            }
++                            mSensorId = sensorId;
++                            mChallenge = challenge;
++                            handleConfirmLockGatekeeperResult(data, challenge);
++                        });
++                    }
++                } else {
++                    final byte[] token = data.getByteArrayExtra(
++                            ChooseLockSettingsHelper.EXTRA_KEY_CHALLENGE_TOKEN);
++                    if (token != null) {
++                        onGatekeeperTokenReady(token);
++                    } else {
++                        setResult(RESULT_TIMEOUT);
++                        finish();
++                    }
++                }
+             } else {
++                setResult(resultCode);
+                 finish();
+             }
+         } else if (requestCode == ENROLL_REQUEST) {
+diff --git a/src/com/android/settings/biometrics/fingerprint/FingerprintEnrollIntroduction.java b/src/com/android/settings/biometrics/fingerprint/FingerprintEnrollIntroduction.java
+index b41ebc1bdd0..9456e0868e5 100644
+--- a/src/com/android/settings/biometrics/fingerprint/FingerprintEnrollIntroduction.java
++++ b/src/com/android/settings/biometrics/fingerprint/FingerprintEnrollIntroduction.java
+@@ -144,7 +144,7 @@ public class FingerprintEnrollIntroduction extends BiometricEnrollIntroduction {
+                     com.google.android.setupdesign.R.anim.sud_slide_next_out);
+             getNextButton().setEnabled(false);
+             getChallenge(((sensorId, userId, challenge) -> {
+-                if (isFinishing()) {
++                if (isFinishing() || isDestroyed()) {
+                     // Do nothing if activity is finishing
+                     Log.w(TAG, "activity finished before challenge callback launched.");
+                     return;
+@@ -153,9 +153,16 @@ public class FingerprintEnrollIntroduction extends BiometricEnrollIntroduction {
+                 mSensorId = sensorId;
+                 mChallenge = challenge;
+                 final GatekeeperPasswordProvider provider = getGatekeeperPasswordProvider();
+-                mToken = provider.requestGatekeeperHat(intent, challenge, mUserId);
+-                provider.removeGatekeeperPasswordHandle(intent, true);
+-                getNextButton().setEnabled(true);
++                try {
++                    mToken = provider.requestGatekeeperHat(intent, challenge, mUserId);
++                    provider.removeGatekeeperPasswordHandle(intent, true);
++                    getNextButton().setEnabled(true);
++                } catch (BiometricUtils.GatekeeperCredentialNotMatchException e) {
++                    Log.w(TAG, "Unable to request Gatekeeper HAT; re-confirming credential", e);
++                    provider.removeGatekeeperPasswordHandle(intent, true);
++                    mConfirmingCredentials = true;
++                    launchConfirmLock(getConfirmLockTitleResId());
++                }
+             }));
+         }
+     }

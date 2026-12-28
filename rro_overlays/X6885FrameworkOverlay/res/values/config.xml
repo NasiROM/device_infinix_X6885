@@ -23,6 +23,13 @@
         <item>75</item>
     </integer-array>
 
+    <!-- Keep lowest brightness slider position clearly visible (never pitch black) -->
+    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.005882</item>
+
+    <!-- Allow full 60/90/120/144 Hz panel range (beats vendor's 121 Hz cap) -->
+    <integer name="config_defaultRefreshRate">144</integer>
+    <integer name="config_defaultPeakRefreshRate">144</integer>
+
     <!-- Enable VoLTE / VT / VoWiFi hardware & carrier defaults (vendor_a runs volte_imsm_93) -->
     <bool name="config_device_volte_available">true</bool>
     <bool name="config_carrier_volte_available">true</bool>

@@ -7,11 +7,15 @@
     <screenBrightnessMap>
         <point>
             <value>0.0</value>
-            <nits>0.0</nits>
+            <nits>1.5</nits>
         </point>
         <point>
-            <value>0.003922</value>
-            <nits>0.58</nits>
+            <value>0.005882</value>
+            <nits>3.0</nits>
+        </point>
+        <point>
+            <value>0.015686</value>
+            <nits>10.5</nits>
         </point>
         <point>
             <value>0.058824</value>
