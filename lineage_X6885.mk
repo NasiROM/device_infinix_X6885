@@ -28,6 +28,10 @@ PRODUCT_GMS_CLIENTID_BASE := android-transsion
 TARGET_BOOT_ANIMATION_RES := 1080
 TARGET_SCREEN_WIDTH := 1080
 
+# Evolution X 12.5 Updater feed (override per ROM/fork as needed)
+PRODUCT_PRODUCT_PROPERTIES += \
+    evolution.updater.uri=https://raw.githubusercontent.com/p48m/X6885-OTA/main/evox/builds/X6885.json
+
 # Build fingerprint (stock XOS X6885-OP Android 16)
 PRODUCT_BUILD_PROP_OVERRIDES += \
     BuildDesc="X6885-OP-user 16 BP2A.250605.031.A3 301550021 release-keys" \

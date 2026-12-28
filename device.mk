@@ -52,3 +52,12 @@ $(call inherit-product, vendor/mediatek/ims/ims.mk)
 # Dolby Atmos (pairs with stock vendor_a libswdapaidl.so + odm_a vendor.dolby.dms.service)
 PRODUCT_PACKAGES += \
     DolbyAtmos
+
+# Virtual A/B OTA runtime (required by Settings -> System -> Updater)
+PRODUCT_PACKAGES += \
+    checkpoint_gc \
+    otapreopt_script \
+    update_engine \
+    update_engine_client \
+    update_engine_sideload \
+    update_verifier

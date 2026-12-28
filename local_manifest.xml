@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
     <!-- Infinix Hot 60 Pro (X6885-OP) standalone trees -->
-    <!-- Adjust remote/revision to match where you host these repositories. -->
-    <remote name="x6885" fetch="https://github.com/NasiROM" />
+    <remote name="x6885" fetch="https://github.com/p48m" />
     <remote name="xiaomi-mtk" fetch="https://github.com/xiaomi-mediatek-devs" />
 
     <project path="device/infinix/X6885"
