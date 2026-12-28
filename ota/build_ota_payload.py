@@ -139,7 +139,7 @@ def find_delta_generator(explicit: str | None) -> str:
 def probe_dg_flags(dg: str) -> set[str]:
     proc = subprocess.run([dg, "--help"], capture_output=True, text=True)
     text = (proc.stdout or "") + "\n" + (proc.stderr or "")
-    return set(re.findall(r"--([a-z0-9_]+)", text))
+    return set(re.findall(r"(?:^|\s)--?([a-z0-9_]+)", text))
 
 
 def main() -> int:
@@ -154,6 +154,7 @@ def main() -> int:
     ap.add_argument("--security-patch", default="", help="Security patch level (YYYY-MM-DD)")
     ap.add_argument("--sdk-level", default="37", help="Android SDK level")
     ap.add_argument("--max-timestamp", type=int, default=None, help="Override max_timestamp in payload")
+    ap.add_argument("--minor-version", type=int, default=None, help="Override payload minor_version (default: 0 full, 9 delta)")
     ap.add_argument("--delta-generator", default=None, help="Path to delta_generator binary")
     ap.add_argument("--private-key", type=Path, default=None, help="Optional RSA private key PEM")
     ap.add_argument("--work-dir", type=Path, default=None, help="Scratch directory for payload.bin")
@@ -184,15 +185,22 @@ def main() -> int:
         dyn_info = work_dir / "dynamic_partitions_info.txt"
         write_dynamic_partition_info(dyn_info, parts, old_mode=False)
 
+        minor_ver = args.minor_version if args.minor_version is not None else (9 if is_delta else 0)
         cmd = [
             dg,
             f"--out_file={payload_path}",
             f"--partition_names={':'.join(parts)}",
             f"--new_partitions={':'.join(str(p) for p in new_imgs)}",
             "--major_version=2",
-            f"--minor_version={'8' if is_delta else '0'}",
+            f"--minor_version={minor_ver}",
             f"--max_timestamp={args.max_timestamp if args.max_timestamp is not None else args.timestamp}",
         ]
+        if "max_threads" in flags:
+            cmd.append(f"--max_threads={os.cpu_count() or 4}")
+        if args.security_patch and "security_patch_level" in flags:
+            cmd.append(f"--security_patch_level={args.security_patch}")
+        if "enable_vabc_xor" in flags:
+            cmd.append("--enable_vabc_xor=true")
         if "dynamic_partition_info_file" in flags:
             cmd.append(f"--dynamic_partition_info_file={dyn_info}")
         if is_delta:
@@ -201,13 +209,18 @@ def main() -> int:
             cmd.append("--is_partial_update=true")
         if args.private_key is not None:
             cmd.append(f"--private_key={args.private_key}")
-            if "calculate_payload_hash" in flags:
-                cmd.append("--calculate_payload_hash=true")
+        if "out_metadata_size_file" in flags:
+            cmd.append(f"--out_metadata_size_file={work_dir / 'meta_size.txt'}")
 
         print(f"Running ({'DELTA' if is_delta else 'FULL'}, {len(parts)} partitions): {' '.join(cmd)}", flush=True)
         subprocess.run(cmd, check=True)
 
-        metadata_size = parse_payload_header_size(payload_path)
+        meta_sz_file = work_dir / "meta_size.txt"
+        metadata_size = (
+            int(meta_sz_file.read_text(encoding="utf-8").strip())
+            if meta_sz_file.is_file()
+            else parse_payload_header_size(payload_path)
+        )
         props_text = compute_payload_properties(payload_path, metadata_size)
         props_bytes = props_text.encode("utf-8")
 
@@ -230,43 +243,26 @@ def main() -> int:
         if is_delta and args.old_timestamp is not None:
             meta_lines.append(f"pre-build-incremental={args.old_timestamp}")
 
-        use_zip64 = payload_path.stat().st_size >= 0xEFFFFFFF
-        with zipfile.ZipFile(tmp_zip, "w", allowZip64=use_zip64) as z:
-            z.writestr("META-INF/com/android/metadata", ("\n".join(meta_lines) + "\n").encode("utf-8"), zipfile.ZIP_STORED)
-            z.writestr("payload_properties.txt", props_bytes, zipfile.ZIP_STORED)
-            z.write(payload_path, arcname="payload.bin", compress_type=zipfile.ZIP_STORED)
+        use_zip64 = payload_path.stat().st_size >= 0x7F000000
 
-        # Compute exact uncompressed byte offsets for HTTP range streaming / update_engine
+        # Write payload.bin ONCE, append payload_properties.txt, then append metadata
+        # last with exact ota-property-files offsets (appending never shifts earlier entries).
+        with zipfile.ZipFile(tmp_zip, "w", allowZip64=use_zip64) as z:
+            z.write(payload_path, arcname="payload.bin", compress_type=zipfile.ZIP_STORED)
+            z.writestr("payload_properties.txt", props_bytes, zipfile.ZIP_STORED)
+
         with zipfile.ZipFile(tmp_zip, "r") as zr:
             p_off, p_sz = read_zip_data_offset(tmp_zip, zr.getinfo("payload.bin"))
             pr_off, pr_sz = read_zip_data_offset(tmp_zip, zr.getinfo("payload_properties.txt"))
-            m_off, m_sz = read_zip_data_offset(tmp_zip, zr.getinfo("META-INF/com/android/metadata"))
 
-        prop_files = (
-            f"payload_metadata.bin:{p_off}:{metadata_size},"
-            f"payload.bin:{p_off}:{p_sz},"
-            f"payload_properties.txt:{pr_off}:{pr_sz},"
-            f"metadata:{m_off}:{m_sz}"
-        )
-        # Re-write metadata cleanly with ota-property-files (keep identical offsets by writing metadata LAST)
-        if tmp_zip.exists():
-            tmp_zip.unlink()
         final_meta_base = "\n".join(meta_lines) + "\n"
-        with zipfile.ZipFile(tmp_zip, "w", allowZip64=use_zip64) as z:
-            z.write(payload_path, arcname="payload.bin", compress_type=zipfile.ZIP_STORED)
-            z.writestr("payload_properties.txt", props_bytes, zipfile.ZIP_STORED)
-            z.writestr("META-INF/com/android/metadata", final_meta_base.encode("utf-8"), zipfile.ZIP_STORED)
-
-        with zipfile.ZipFile(tmp_zip, "r") as zr:
-            p_off, p_sz = read_zip_data_offset(tmp_zip, zr.getinfo("payload.bin"))
-            pr_off, pr_sz = read_zip_data_offset(tmp_zip, zr.getinfo("payload_properties.txt"))
-            m_off, _ = read_zip_data_offset(tmp_zip, zr.getinfo("META-INF/com/android/metadata"))
-
-        # Since metadata is last, adding ota-property-files does not shift payload or properties!
-        meta_with_offsets = final_meta_base + f"ota-property-files=payload_metadata.bin:{p_off}:{metadata_size},payload.bin:{p_off}:{p_sz},payload_properties.txt:{pr_off}:{pr_sz}\n"
-        with zipfile.ZipFile(tmp_zip, "w", allowZip64=use_zip64) as z:
-            z.write(payload_path, arcname="payload.bin", compress_type=zipfile.ZIP_STORED)
-            z.writestr("payload_properties.txt", props_bytes, zipfile.ZIP_STORED)
+        meta_with_offsets = (
+            final_meta_base
+            + f"ota-property-files=payload_metadata.bin:{p_off}:{metadata_size},"
+            f"payload.bin:{p_off}:{p_sz},"
+            f"payload_properties.txt:{pr_off}:{pr_sz}\n"
+        )
+        with zipfile.ZipFile(tmp_zip, "a", allowZip64=use_zip64) as z:
             z.writestr("META-INF/com/android/metadata", meta_with_offsets.encode("utf-8"), zipfile.ZIP_STORED)
 
         with zipfile.ZipFile(tmp_zip, "r") as zr:
