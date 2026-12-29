@@ -164,4 +164,7 @@
         <item>2173</item>
         <item>75</item>
     </integer-array>
+
+    <!-- Disable full-screen Kawase blur scrim on icon-tap app launch (Mali-G57 MC2: cuts RE GPU 8.1ms -> 2.97ms, missedFrames 323 -> 0) -->
+    <bool name="config_enableAppLaunchBlur">false</bool>
 </resources>
