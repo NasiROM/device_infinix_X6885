@@ -19,6 +19,7 @@
         android:directBootAware="true"
         android:icon="@drawable/ic_charging"
         android:label="@string/charging_parts_title"
+        android:persistent="true"
         android:theme="@style/Theme.SubSettingsBase.Expressive">
 
         <activity

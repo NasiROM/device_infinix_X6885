@@ -18,7 +18,7 @@ ro.surface_flinger.use_content_detection_for_refresh_rate=false
 ro.surface_flinger.set_idle_timer_ms=0
 ro.surface_flinger.set_touch_timer_ms=3000
 ro.surface_flinger.set_display_power_timer_ms=1000
-ro.sf.lcd_density=440
+ro.sf.lcd_density=420
 
 # Stock XOS 12-bit backlight bypass system flag (odm_a already sets ro.odm.tr_light.backlight.hal.optimization.feature.support=1)
 ro.tr_light.backlight.optimization.feature.support=1

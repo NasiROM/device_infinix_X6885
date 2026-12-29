@@ -1,91 +1,115 @@
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<!-- Infinix Hot 60 Pro (X6885-OP) VTDR6126A Stock XOS 16.3.0 DisplayConfig -->
-<!-- Exact 18-point curve from stock tr_product_a/overlay/android/X6885_overlay_android.apk (prio 970).
-     HBM tag omitted intentionally: Android 16 DisplayDeviceConfig rejects transitionPoint >= 1.0,
-     and stock XOS uses TranHBMManagerService instead of display_id_*.xml HBM. -->
+<!-- Infinix Hot 60 Pro (X6885-OP) VTDR6126A Stock XOS 16.3.0 DisplayConfig (5119 HBM) -->
+<!-- Normal manual slider [0..100%] maps across 16..4095 (0.58..700.0 nits, transitionPoint=0.799961).
+     Auto-brightness sunlight HBM (lux >= 20001) unlocks 4096..5119 (exact stock XOS table).
+     LOCKSTEP: requires LightsService.java constrainedMap(0.0f, 5119.0f, 0.0f, 1.0f, brightness). -->
 <displayConfiguration>
     <screenBrightnessMap>
         <point>
-            <value>0.0</value>
-            <nits>1.5</nits>
+            <value>0.003126</value>
+            <nits>0.58</nits>
         </point>
         <point>
-            <value>0.005882</value>
-            <nits>3.0</nits>
-        </point>
-        <point>
-            <value>0.015686</value>
-            <nits>10.5</nits>
-        </point>
-        <point>
-            <value>0.058824</value>
+            <value>0.047080</value>
             <nits>40.8109</nits>
         </point>
         <point>
-            <value>0.117647</value>
+            <value>0.094159</value>
             <nits>82.0103</nits>
         </point>
         <point>
-            <value>0.176471</value>
+            <value>0.141239</value>
             <nits>123.21</nits>
         </point>
         <point>
-            <value>0.235294</value>
+            <value>0.188318</value>
             <nits>164.409</nits>
         </point>
         <point>
-            <value>0.294118</value>
+            <value>0.235202</value>
             <nits>205.608</nits>
         </point>
         <point>
-            <value>0.352941</value>
+            <value>0.282282</value>
             <nits>246.807</nits>
         </point>
         <point>
-            <value>0.411765</value>
+            <value>0.329361</value>
             <nits>288.007</nits>
         </point>
         <point>
-            <value>0.470588</value>
+            <value>0.376441</value>
             <nits>329.007</nits>
         </point>
         <point>
-            <value>0.529412</value>
+            <value>0.423520</value>
             <nits>370.405</nits>
         </point>
         <point>
-            <value>0.588235</value>
+            <value>0.470600</value>
             <nits>411.605</nits>
         </point>
         <point>
-            <value>0.647059</value>
+            <value>0.517679</value>
             <nits>452.605</nits>
         </point>
         <point>
-            <value>0.705882</value>
+            <value>0.564759</value>
             <nits>494.003</nits>
         </point>
         <point>
-            <value>0.764706</value>
+            <value>0.611643</value>
             <nits>535.203</nits>
         </point>
         <point>
-            <value>0.823529</value>
+            <value>0.658722</value>
             <nits>576.203</nits>
         </point>
         <point>
-            <value>0.882353</value>
+            <value>0.705802</value>
             <nits>617.601</nits>
         </point>
         <point>
-            <value>0.941176</value>
+            <value>0.752881</value>
             <nits>658.602</nits>
         </point>
         <point>
-            <value>1.0</value>
+            <value>0.799961</value>
             <nits>700.0</nits>
         </point>
+        <point>
+            <value>0.839617</value>
+            <nits>878.4</nits>
+        </point>
+        <point>
+            <value>0.879469</value>
+            <nits>1057.7</nits>
+        </point>
+        <point>
+            <value>0.919320</value>
+            <nits>1237.0</nits>
+        </point>
+        <point>
+            <value>0.960735</value>
+            <nits>1423.3</nits>
+        </point>
+        <point>
+            <value>1.0</value>
+            <nits>1600.0</nits>
+        </point>
     </screenBrightnessMap>
+    <highBrightnessMode enabled="true">
+        <transitionPoint>0.799961</transitionPoint>
+        <minimumLux>20001</minimumLux>
+        <timing>
+            <timeWindowSecs>1800</timeWindowSecs>
+            <timeMaxSecs>300</timeMaxSecs>
+            <timeMinSecs>60</timeMinSecs>
+        </timing>
+        <allowInLowPowerMode>false</allowInLowPowerMode>
+        <minimumHdrPercentOfScreen>0.5</minimumHdrPercentOfScreen>
+        <!-- Stock tranhbm.jar THERMAL_STATUS_LIMIT=3 (severe); moderate (2) adds conservative margin on AOSP -->
+    </highBrightnessMode>
     <ambientLightHorizonLong>5000</ambientLightHorizonLong>
     <ambientLightHorizonShort>2000</ambientLightHorizonShort>
 </displayConfiguration>

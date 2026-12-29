@@ -53,3 +53,31 @@
      <string name="dolby_low">Low</string>
      <string name="dolby_medium">Medium</string>
      <string name="dolby_high">High</string>
+--- a/src/co/aospa/dolby/preference/DolbyIeqPreference.kt
++++ b/src/co/aospa/dolby/preference/DolbyIeqPreference.kt
+@@ -31,9 +31,9 @@ class DolbyIeqPreference(context: Context, attrs: AttributeSet?) : ListPreferenc
+     private fun getIeqIconResId(): Int =
+         when (findIndexOfValue(value)) {
+             0 -> R.drawable.ic_ieq_off
+-            1 -> R.drawable.ic_ieq_balanced
+-            2 -> R.drawable.ic_ieq_warm
+-            3 -> R.drawable.ic_ieq_detailed
++            1 -> R.drawable.ic_ieq_detailed
++            2 -> R.drawable.ic_ieq_balanced
++            3 -> R.drawable.ic_ieq_warm
+             else -> R.drawable.ic_ieq_off
+         }
+ }
+--- a/src/co/aospa/dolby/preference/DolbySettingsFragment.kt
++++ b/src/co/aospa/dolby/preference/DolbySettingsFragment.kt
+@@ -186,8 +186,8 @@ class DolbySettingsFragment : SettingsBasePreferenceFragment(), OnPreferenceChan
+     }
+ 
+     private fun updateSpeakerState() {
+-        val device = audioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA)[0]
+-        isOnSpeaker = (device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
++        val device = audioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA).firstOrNull()
++        isOnSpeaker = (device == null || device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+     }
+ 
+     private fun updateProfileSpecificPrefs() {

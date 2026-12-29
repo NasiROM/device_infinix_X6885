@@ -8,6 +8,7 @@ package com.infinix.x6885.parts;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.UserHandle;
 import android.util.Log;
 
 public class BootReceiver extends BroadcastReceiver {
@@ -34,12 +35,14 @@ public class BootReceiver extends BroadcastReceiver {
         }
 
         if (!ChargerNodes.isLineageHealthAvailable() && ChargerNodes.getChargeLimit(context) > 0) {
-            context.startService(new Intent(context, ChargeLimitService.class));
+            context.startServiceAsUser(
+                    new Intent(context, ChargeLimitService.class), UserHandle.SYSTEM);
         }
 
         // crDroid-only Raise-to-Wake / Pick-up helper (gated on non-empty ro.crdroid.version).
         if (RaiseToWakeService.isCrDroid()) {
-            context.startService(new Intent(context, RaiseToWakeService.class));
+            context.startServiceAsUser(
+                    new Intent(context, RaiseToWakeService.class), UserHandle.SYSTEM);
         }
     }
 }

@@ -88,7 +88,7 @@ PRODUCT_FULL_TREBLE_OVERRIDE := true
 TARGET_OTA_ASSERT_DEVICE := X6885,Infinix-X6885,X6885-OP
 
 # Display
-TARGET_SCREEN_DENSITY := 440
+TARGET_SCREEN_DENSITY := 420
 
 # SELinux (prebuilt user kernel ignores cmdline permissive; add rules in sepolicy/)
 BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor

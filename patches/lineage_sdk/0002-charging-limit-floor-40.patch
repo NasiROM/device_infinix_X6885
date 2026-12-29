@@ -1,0 +1,13 @@
+diff --git a/sdk/src/java/lineageos/providers/LineageSettings.java b/sdk/src/java/lineageos/providers/LineageSettings.java
+index 2328f525..42cc1d8d 100644
+--- a/sdk/src/java/lineageos/providers/LineageSettings.java
++++ b/sdk/src/java/lineageos/providers/LineageSettings.java
+@@ -1520,7 +1520,7 @@ public final class LineageSettings {
+ 
+         /** @hide */
+         public static final Validator CHARGING_CONTROL_LIMIT_VALIDATOR =
+-                new InclusiveIntegerRangeValidator(70, 100);
++                new InclusiveIntegerRangeValidator(40, 100);
+ 
+         /**
+          * Fast charging mode

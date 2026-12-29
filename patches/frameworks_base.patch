@@ -140,10 +140,45 @@ index b87397cbeaf8..7753b28f77e6 100644
              app:layout_constraintTop_toTopOf="parent"
              app:layout_constraintBottom_toBottomOf="@id/qqs_header_bottom_guideline"
 diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
-index a3a5f7238a6b..d242ddd1876b 100644
+index a3a5f7238a6b..22c6f30ffa7e 100644
 --- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
 +++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
-@@ -1145,11 +1145,13 @@ public class UdfpsController implements DozeReceiver, Dumpable {
+@@ -153,6 +153,8 @@ import javax.inject.Inject;
+ @SysUISingleton
+ public class UdfpsController implements DozeReceiver, Dumpable {
+     private static final String TAG = "UdfpsController";
++    private static final int X6885_ACQUIRED_SYNTHETIC_FINGER_DOWN = 9901;
++    private static final int X6885_ACQUIRED_SYNTHETIC_FINGER_UP = 9902;
+     private static final long AOD_SEND_FINGER_UP_DELAY_MILLIS = 1000;
+ 
+     private static final long MIN_UNCHANGED_INTERACTION_LOG_INTERVAL = 50;
+@@ -420,6 +422,25 @@ public class UdfpsController implements DozeReceiver, Dumpable {
+                 int sensorId,
+                 @BiometricFingerprintConstants.FingerprintAcquired int acquiredInfo
+         ) {
++            if (acquiredInfo == X6885_ACQUIRED_SYNTHETIC_FINGER_DOWN) {
++                mFgExecutor.execute(() -> {
++                    if (mOverlay == null || mOverlay.isHiding()
++                            || !mKeyguardUpdateMonitor.isFingerprintDetectionRunning()) {
++                        return;
++                    }
++                    final Rect bounds = mOverlayParams.getSensorBounds();
++                    onAodInterrupt(bounds.centerX(), bounds.centerY(), 10f, 10f);
++                });
++                return;
++            }
++            if (acquiredInfo == X6885_ACQUIRED_SYNTHETIC_FINGER_UP) {
++                mFgExecutor.execute(() -> {
++                    if (mIsAodInterruptActive) {
++                        tryAodSendFingerUp();
++                    }
++                });
++                return;
++            }
+             if (isUltrasonic()) {
+                 if (acquiredInfo == FINGERPRINT_ACQUIRED_START) {
+                     mFgExecutor.execute(() -> {
+@@ -1145,11 +1166,13 @@ public class UdfpsController implements DozeReceiver, Dumpable {
      }
  
      private boolean isScreenOffUnlockEnabled() {
@@ -308,7 +343,7 @@ index cbf48a17aa82..22307ff9e9f3 100644
          mCarrierLabel.setLayoutParams(lp);
      }
 diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java
-index ef27457d5114..79713c27b078 100644
+index ef27457d5114..5c753df2a0bd 100644
 --- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java
 +++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/AidlResponseHandler.java
 @@ -133,8 +133,14 @@ public class AidlResponseHandler extends ISessionCallback.Stub {
@@ -320,7 +355,7 @@ index ef27457d5114..79713c27b078 100644
 +        int fwInfo = AidlConversionUtils.toFrameworkAcquiredInfo(info);
 +        if (X6885FodHelper.isFodDevice()) {
 +            Slog.i(TAG, "onAcquired fw=" + fwInfo + " raw=" + info + " vendor=" + vendorCode);
-+            if (fwInfo == 6 && (vendorCode == 2 || vendorCode == 3)) {
++            if (X6885FodHelper.onHalAcquired(mContext, info, vendorCode)) {
 +                return;
 +            }
 +        }
@@ -329,7 +364,7 @@ index ef27457d5114..79713c27b078 100644
  
      /**
 diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
-index 51fc0b3e0da4..3f1fc322dcaf 100644
+index 51fc0b3e0da4..e85df0290b03 100644
 --- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
 +++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintAuthenticationClient.java
 @@ -178,8 +178,12 @@ public class FingerprintAuthenticationClient
@@ -353,15 +388,22 @@ index 51fc0b3e0da4..3f1fc322dcaf 100644
          mSensorOverlays.hide(getSensorId());
          mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
                  .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
-@@ -275,6 +280,7 @@ public class FingerprintAuthenticationClient
+@@ -275,6 +280,14 @@ public class FingerprintAuthenticationClient
  
      @Override
      protected void startHalOperation() {
-+        X6885FodHelper.onClientStart(this);
++        X6885FodHelper.onClientStart(this, getTargetUserId(), evt ->
++                mSensorOverlays.ifUdfps(controller -> {
++                    try {
++                        controller.onAcquired(getSensorId(), evt);
++                    } catch (RemoteException e) {
++                        Slog.w(TAG, "Failed to send synthetic UDFPS event " + evt, e);
++                    }
++                }));
          mSensorOverlays.show(getSensorId(), getRequestReason(), this);
          mAuthenticationStateListeners.onAuthenticationStarted(new AuthenticationStartedInfo
                  .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
-@@ -337,6 +343,7 @@ public class FingerprintAuthenticationClient
+@@ -337,6 +350,7 @@ public class FingerprintAuthenticationClient
  
      @Override
      protected void stopHalOperation() {
@@ -369,7 +411,7 @@ index 51fc0b3e0da4..3f1fc322dcaf 100644
          mSensorOverlays.hide(getSensorId());
          mAuthenticationStateListeners.onAuthenticationStopped(new AuthenticationStoppedInfo
                  .Builder(BiometricSourceType.FINGERPRINT, getRequestReason()).build()
-@@ -364,6 +371,7 @@ public class FingerprintAuthenticationClient
+@@ -364,6 +378,7 @@ public class FingerprintAuthenticationClient
          try {
              mIsPointerDown = true;
              mState = STATE_STARTED;
@@ -377,7 +419,7 @@ index 51fc0b3e0da4..3f1fc322dcaf 100644
  
              final AidlSession session = getFreshDaemon();
              if (session.hasContextMethods()) {
-@@ -384,6 +392,7 @@ public class FingerprintAuthenticationClient
+@@ -384,6 +399,7 @@ public class FingerprintAuthenticationClient
          try {
              mIsPointerDown = false;
              mState = STATE_STARTED_PAUSED_ATTEMPTED;
@@ -385,7 +427,7 @@ index 51fc0b3e0da4..3f1fc322dcaf 100644
  
              final AidlSession session = getFreshDaemon();
              if (session.hasContextMethods()) {
-@@ -414,6 +423,9 @@ public class FingerprintAuthenticationClient
+@@ -414,6 +430,9 @@ public class FingerprintAuthenticationClient
  
      @Override
      public void onUdfpsUiEvent(@FingerprintManager.UdfpsUiEvent int event) {
@@ -685,7 +727,7 @@ index 354c1bc05675..82e9d48a8387 100644
       * Copy battery fields of {@link android.hardware.health.HealthInfo} V1. This excludes
       * non-battery fields like {@link android.hardware.health.HealthInfo#diskStats diskStats} and
 diff --git a/services/core/java/com/android/server/lights/LightsService.java b/services/core/java/com/android/server/lights/LightsService.java
-index 08215af21d47..68bac437d9ea 100644
+index 08215af21d47..54875d4b4640 100644
 --- a/services/core/java/com/android/server/lights/LightsService.java
 +++ b/services/core/java/com/android/server/lights/LightsService.java
 @@ -43,6 +43,7 @@ import android.os.Trace;
@@ -696,15 +738,16 @@ index 08215af21d47..68bac437d9ea 100644
  import android.util.Slog;
  import android.util.SparseArray;
  
-@@ -673,6 +674,25 @@ public class LightsService extends SystemService {
+@@ -673,6 +674,26 @@ public class LightsService extends SystemService {
                              + ": brightness=" + brightness);
                      return;
                  }
-+                // X6885-OP stock XOS 12-bit backlight HAL bypass (raw >= 20 keeps min slider comfortably dim & lit)
++                // X6885-OP stock XOS 12-bit SDR (16..4095) + HBM (4096..5119) backlight HAL bypass
++                // Lockstep with 5119-normalized display_id_4627039422300187648.xml (transitionPoint=0.799961)
 +                if (mHwLight.type == android.hardware.light.LightType.BACKLIGHT) {
 +                    int raw = (brightness <= 0.0f) ? 0
 +                            : Math.max(20, Math.round(MathUtils.constrainedMap(
-+                                    0.00293041f, 4095.0f, 0.0f, 1.0f, brightness)));
++                                    0.0f, 5119.0f, 0.0f, 1.0f, brightness)));
 +                    if (raw == 0) {
 +                        com.android.server.biometrics.sensors.fingerprint.aidl.X6885FodHelper
 +                                .clearDeferredBacklight();
@@ -723,18 +766,52 @@ index 08215af21d47..68bac437d9ea 100644
                  int color = brightnessInt & 0x000000ff;
                  color = 0xff000000 | (color << 16) | (color << 8) | color;
 diff --git a/services/core/java/com/android/server/policy/WakeGestureListener.java b/services/core/java/com/android/server/policy/WakeGestureListener.java
-index 1d5d7baa98ff..d2e6581280ad 100644
+index 1d5d7baa98ff..597990be1cd1 100644
 --- a/services/core/java/com/android/server/policy/WakeGestureListener.java
 +++ b/services/core/java/com/android/server/policy/WakeGestureListener.java
-@@ -30,6 +30,7 @@ import java.io.PrintWriter;
+@@ -16,12 +16,16 @@
+ 
+ package com.android.server.policy;
+ 
+-import android.os.Handler;
+ import android.content.Context;
+ import android.hardware.Sensor;
++import android.hardware.SensorEvent;
++import android.hardware.SensorEventListener;
+ import android.hardware.SensorManager;
+ import android.hardware.TriggerEvent;
+ import android.hardware.TriggerEventListener;
++import android.os.Handler;
++import android.os.SystemClock;
++import android.util.Slog;
+ 
+ import java.io.PrintWriter;
+ 
+@@ -30,6 +34,11 @@ import java.io.PrintWriter;
   */
  public abstract class WakeGestureListener {
      private static final String TAG = "WakeGestureListener";
 +    private static final String FALLBACK_PICKUP_SENSOR_TYPE = "android.sensor.pickup";
++    private static final long SCREEN_OFF_COOLDOWN_MS = 1500L;
++    private static final long DEBOUNCE_MS = 2500L;
++    private static final long PROX_CHECK_TIMEOUT_MS = 250L;
++    private static final float PROX_NEAR_THRESHOLD = 0.5f;
  
      private final SensorManager mSensorManager;
      private final Handler mHandler;
-@@ -43,7 +44,20 @@ public abstract class WakeGestureListener {
+@@ -37,28 +46,65 @@ public abstract class WakeGestureListener {
+     private final Object mLock = new Object();
+ 
+     private boolean mTriggerRequested;
++    private boolean mTiltRegistered;
++    private boolean mProxCheckPending;
++    private long mLastRequestElapsedMs = -SCREEN_OFF_COOLDOWN_MS;
++    private long mLastTriggerElapsedMs = -DEBOUNCE_MS;
+     private Sensor mSensor;
++    private Sensor mTiltSensor;
++    private Sensor mProximitySensor;
+ 
+     public WakeGestureListener(Context context, Handler handler) {
          mSensorManager = (SensorManager)context.getSystemService(Context.SENSOR_SERVICE);
          mHandler = handler;
  
@@ -752,10 +829,183 @@ index 1d5d7baa98ff..d2e6581280ad 100644
 +                    break;
 +                }
 +            }
++            mTiltSensor = mSensorManager.getDefaultSensor(Sensor.TYPE_TILT_DETECTOR, true);
++            if (mTiltSensor == null) {
++                for (Sensor sensor : mSensorManager.getSensorList(Sensor.TYPE_TILT_DETECTOR)) {
++                    if (sensor != null && sensor.isWakeUpSensor()) {
++                        mTiltSensor = sensor;
++                        break;
++                    }
++                }
++            }
++            mProximitySensor = mSensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY, true);
++            if (mProximitySensor == null) {
++                mProximitySensor = mSensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
++            }
 +        }
      }
  
      public abstract void onWakeUp();
+ 
+     public boolean isSupported() {
+         synchronized (mLock) {
+-            return mSensor != null;
++            return mSensor != null || mTiltSensor != null;
+         }
+     }
+ 
+     public void requestWakeUpTrigger() {
+         synchronized (mLock) {
++            mLastRequestElapsedMs = SystemClock.elapsedRealtime();
+             if (mSensor != null && !mTriggerRequested) {
+-                mTriggerRequested = true;
+-                mSensorManager.requestTriggerSensor(mListener, mSensor);
++                mTriggerRequested = mSensorManager.requestTriggerSensor(mListener, mSensor);
++            }
++            if (mTiltSensor != null && !mTiltRegistered
++                    && (mSensor == null || FALLBACK_PICKUP_SENSOR_TYPE.equals(mSensor.getStringType()))) {
++                mTiltRegistered = mSensorManager.registerListener(
++                        mTiltListener, mTiltSensor, SensorManager.SENSOR_DELAY_NORMAL, 0, mHandler);
+             }
+         }
+     }
+@@ -69,15 +115,48 @@ public abstract class WakeGestureListener {
+                 mTriggerRequested = false;
+                 mSensorManager.cancelTriggerSensor(mListener, mSensor);
+             }
++            if (mTiltSensor != null && mTiltRegistered) {
++                mTiltRegistered = false;
++                mSensorManager.unregisterListener(mTiltListener, mTiltSensor);
++            }
++            cancelProxCheckLocked();
++        }
++    }
++
++    private void cancelProxCheckLocked() {
++        mHandler.removeCallbacks(mProxTimeoutRunnable);
++        if (mProxCheckPending) {
++            mProxCheckPending = false;
++            mSensorManager.unregisterListener(mProxListener);
+         }
+     }
+ 
++    private void completeTiltWakeLocked(float proxDist, boolean timedOut) {
++        if (!mProxCheckPending && !timedOut) {
++            return;
++        }
++        cancelProxCheckLocked();
++        if (mProximitySensor != null && !timedOut) {
++            float nearCutoff = Math.min(PROX_NEAR_THRESHOLD, mProximitySensor.getMaximumRange());
++            if (proxDist < nearCutoff) {
++                Slog.i(TAG, "tilt trigger suppressed (near prox=" + proxDist + ")");
++                return;
++            }
++        }
++        mLastTriggerElapsedMs = SystemClock.elapsedRealtime();
++        Slog.i(TAG, "tilt trigger prox=" + proxDist + " timedOut=" + timedOut + " -> onWakeUp");
++        mHandler.post(mWakeUpRunnable);
++    }
++
+     public void dump(PrintWriter pw, String prefix) {
+         synchronized (mLock) {
+             pw.println(prefix + TAG);
+             prefix += "  ";
+             pw.println(prefix + "mTriggerRequested=" + mTriggerRequested);
+             pw.println(prefix + "mSensor=" + mSensor);
++            pw.println(prefix + "mTiltRegistered=" + mTiltRegistered);
++            pw.println(prefix + "mTiltSensor=" + mTiltSensor);
++            pw.println(prefix + "mProximitySensor=" + mProximitySensor);
+         }
+     }
+ 
+@@ -86,11 +165,87 @@ public abstract class WakeGestureListener {
+         public void onTrigger(TriggerEvent event) {
+             synchronized (mLock) {
+                 mTriggerRequested = false;
++                long now = SystemClock.elapsedRealtime();
++                if (now - mLastTriggerElapsedMs < DEBOUNCE_MS) {
++                    return;
++                }
++                mLastTriggerElapsedMs = now;
++                Slog.i(TAG, "pickup trigger -> onWakeUp");
+                 mHandler.post(mWakeUpRunnable);
+             }
+         }
+     };
+ 
++    private final SensorEventListener mTiltListener = new SensorEventListener() {
++        @Override
++        public void onSensorChanged(SensorEvent event) {
++            synchronized (mLock) {
++                if (!mTiltRegistered) {
++                    return;
++                }
++                long now = SystemClock.elapsedRealtime();
++                if (now - mLastRequestElapsedMs < SCREEN_OFF_COOLDOWN_MS
++                        || now - mLastTriggerElapsedMs < DEBOUNCE_MS) {
++                    return;
++                }
++                if (mProximitySensor == null) {
++                    mLastTriggerElapsedMs = now;
++                    Slog.i(TAG, "tilt trigger (no prox) -> onWakeUp");
++                    mHandler.post(mWakeUpRunnable);
++                    return;
++                }
++                if (mProxCheckPending) {
++                    return;
++                }
++                mProxCheckPending = mSensorManager.registerListener(
++                        mProxListener, mProximitySensor,
++                        SensorManager.SENSOR_DELAY_FASTEST, 0, mHandler);
++                if (mProxCheckPending) {
++                    mHandler.postDelayed(mProxTimeoutRunnable, PROX_CHECK_TIMEOUT_MS);
++                } else {
++                    mLastTriggerElapsedMs = now;
++                    Slog.i(TAG, "tilt trigger (prox reg fail) -> onWakeUp");
++                    mHandler.post(mWakeUpRunnable);
++                }
++            }
++        }
++
++        @Override
++        public void onAccuracyChanged(Sensor sensor, int accuracy) {
++        }
++    };
++
++    private final SensorEventListener mProxListener = new SensorEventListener() {
++        @Override
++        public void onSensorChanged(SensorEvent event) {
++            if (event.values == null || event.values.length == 0) {
++                return;
++            }
++            synchronized (mLock) {
++                if (!mProxCheckPending) {
++                    return;
++                }
++                completeTiltWakeLocked(event.values[0], false);
++            }
++        }
++
++        @Override
++        public void onAccuracyChanged(Sensor sensor, int accuracy) {
++        }
++    };
++
++    private final Runnable mProxTimeoutRunnable = new Runnable() {
++        @Override
++        public void run() {
++            synchronized (mLock) {
++                if (!mProxCheckPending) {
++                    return;
++                }
++                completeTiltWakeLocked(-1f, true);
++            }
++        }
++    };
++
+     private final Runnable mWakeUpRunnable = new Runnable() {
+         @Override
+         public void run() {
 diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
 index 010e21c08439..75fbb22bdcaa 100644
 --- a/services/core/java/com/android/server/power/PowerManagerService.java

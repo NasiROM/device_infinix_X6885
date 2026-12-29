@@ -35,7 +35,6 @@
             android:entryValues="@array/charge_limit_values"
             android:key="charge_limit_fallback"
             android:persistent="false"
-            android:summary="%s"
             android:title="@string/charge_limit_title" />
 
     </PreferenceCategory>

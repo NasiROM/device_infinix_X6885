@@ -42,6 +42,10 @@ public final class ChargerNodes {
     public static final String KEY_CHARGING_SPEED = "charging_speed";
     public static final String KEY_BYPASS_CHARGING = "bypass_charging";
     public static final String KEY_CHARGE_LIMIT = "charge_limit_fallback";
+    public static final String CHARGE_LIMIT_CUSTOM_VALUE = "custom";
+    public static final int MIN_CHARGE_LIMIT = 40;
+    public static final int MAX_CHARGE_LIMIT = 100;
+    public static final int CHARGE_LIMIT_HYSTERESIS_PCT = 3;
 
     private ChargerNodes() {
     }
@@ -153,11 +157,19 @@ public final class ChargerNodes {
         return writeValue(NODE_CUSTOM_DISABLE_CHARGER, enabled ? "0" : "1");
     }
 
+    public static boolean isValidChargeLimit(int limit) {
+        return limit >= MIN_CHARGE_LIMIT && limit <= MAX_CHARGE_LIMIT;
+    }
+
+    public static boolean isPresetChargeLimit(int limit) {
+        return limit == 0 || limit == 80 || limit == 85 || limit == 90 || limit == 95;
+    }
+
     public static int getChargeLimit(Context context) {
         String raw = getPrefs(context).getString(KEY_CHARGE_LIMIT, "0");
         try {
             int val = Integer.parseInt(raw);
-            if (val == 80 || val == 85 || val == 90 || val == 95) {
+            if (isValidChargeLimit(val)) {
                 return val;
             }
         } catch (NumberFormatException ignored) {
@@ -166,7 +178,8 @@ public final class ChargerNodes {
     }
 
     public static void saveChargeLimit(Context context, int limit) {
-        getPrefs(context).edit().putString(KEY_CHARGE_LIMIT, String.valueOf(limit)).apply();
+        int normalized = isValidChargeLimit(limit) ? limit : 0;
+        getPrefs(context).edit().putString(KEY_CHARGE_LIMIT, String.valueOf(normalized)).apply();
     }
 
     private static String readLine(String path) {

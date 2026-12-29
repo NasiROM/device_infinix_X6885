@@ -186,8 +186,8 @@ class DolbySettingsFragment : SettingsBasePreferenceFragment(), OnPreferenceChan
     }
 
     private fun updateSpeakerState() {
-        val device = audioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA)[0]
-        isOnSpeaker = (device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        val device = audioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA).firstOrNull()
+        isOnSpeaker = (device == null || device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
     }
 
     private fun updateProfileSpecificPrefs() {

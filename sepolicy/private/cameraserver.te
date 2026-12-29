@@ -1,0 +1,4 @@
+# Suppress benign Codec2 (C2-1-CallbkProc) secure dmabuf heap probe denials
+# triggered when cameraserver opens during FaceUnlock/camera use. Neither stock
+# plat_sepolicy nor vendor_sepolicy grants cameraserver secure heap access.
+dontaudit cameraserver dmabuf_system_secure_heap_device:chr_file read;

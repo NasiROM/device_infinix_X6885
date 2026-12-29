@@ -67,6 +67,14 @@ PRODUCT_PACKAGES += \
     X6885Parts \
     privapp-permissions-x6885-parts.xml
 
+# Pre-compile key system apps (Dialer, ExactCalculator, DeskClock, Settings, SettingsIntelligence) to speed
+PRODUCT_DEXPREOPT_SPEED_APPS += \
+    DeskClock \
+    Dialer \
+    ExactCalculator \
+    Settings \
+    SettingsIntelligence
+
 # Virtual A/B OTA runtime (required by Settings -> System -> Updater)
 PRODUCT_PACKAGES += \
     checkpoint_gc \

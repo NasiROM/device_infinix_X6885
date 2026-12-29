@@ -22,6 +22,12 @@
     <string name="charge_limit_85">85%</string>
     <string name="charge_limit_90">90%</string>
     <string name="charge_limit_95">95%</string>
+    <string name="charge_limit_custom">Custom…</string>
+    <string name="charge_limit_custom_summary">Custom (%1$d%%)</string>
+    <string name="charge_limit_custom_dialog_title">Custom charge limit</string>
+    <string name="charge_limit_custom_dialog_message">Enter a battery percentage from %1$d%% to %2$d%% (e.g. 50, 60, or 65). Charging pauses at that level and resumes %3$d%% lower.</string>
+    <string name="charge_limit_custom_hint">%1$d–%2$d</string>
+    <string name="charge_limit_custom_error_range">Enter a value between %1$d%% and %2$d%%</string>
 
     <string name="state_on">On</string>
     <string name="state_off">Off</string>

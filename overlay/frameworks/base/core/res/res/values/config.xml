@@ -7,14 +7,14 @@
     <!-- Automatic brightness enabled -->
     <bool name="config_automatic_brightness_available">true</bool>
 
-    <!-- 12-bit stock XOS brightness bounds (0.003922 = 16/4095 = 0.58 nits, safe above panel cutoff) -->
-    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.005882</item>
-    <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.2</item>
+    <!-- 12-bit stock XOS brightness bounds normalized to 5119 HBM (0.003126 = 16/5119 = 0.58 nits; 0.159992 = 819/5119; 0.040047 = 205/5119; 0.012502 = 64/5119 ~ 9.25 nits; synced with X6885FrameworkOverlay) -->
+    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.003126</item>
+    <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.159992</item>
     <item name="config_screenBrightnessSettingMaximumFloat" format="float" type="dimen">1.0</item>
-    <item name="config_screenBrightnessDimFloat" format="float" type="dimen">0.05</item>
-    <item name="config_screenBrightnessDozeFloat" format="float" type="dimen">0.1</item>
+    <item name="config_screenBrightnessDimFloat" format="float" type="dimen">0.040047</item>
+    <item name="config_screenBrightnessDozeFloat" format="float" type="dimen">0.012502</item>
     <item name="config_screenBrightnessMinimumDimAmountFloat" format="float" type="dimen">0.04</item>
-    <integer name="config_screenBrightnessDoze">26</integer>
+    <integer name="config_screenBrightnessDoze">5</integer>
 
     <!-- Ramp & debounce timings (stock XOS) -->
     <integer name="config_brightness_ramp_rate_fast">180</integer>
@@ -66,7 +66,7 @@
         <item>700.0</item>
     </array>
 
-    <!-- 17-point lux thresholds & 18-point nits curve (stock XOS) -->
+    <!-- 23-point lux thresholds & 24-point nits curve (stock XOS 17-pt SDR + 6-pt HBM 20001..36000) -->
     <integer-array name="config_autoBrightnessLevels">
         <item>6</item>
         <item>18</item>
@@ -85,6 +85,12 @@
         <item>4475</item>
         <item>5632</item>
         <item>8300</item>
+        <item>20000</item>
+        <item>20001</item>
+        <item>24000</item>
+        <item>28000</item>
+        <item>32000</item>
+        <item>36000</item>
     </integer-array>
     <array name="config_autoBrightnessDisplayValuesNits">
         <item>5.0</item>
@@ -105,7 +111,14 @@
         <item>500.0</item>
         <item>600.0</item>
         <item>700.0</item>
+        <item>700.0</item>
+        <item>878.4</item>
+        <item>1057.7</item>
+        <item>1237.0</item>
+        <item>1423.3</item>
+        <item>1600.0</item>
     </array>
+    <integer-array name="config_autoBrightnessLcdBacklightValues" />
 
     <!-- Ambient hysteresis levels (permille, stock XOS) -->
     <integer-array name="config_ambientThresholdLevels">

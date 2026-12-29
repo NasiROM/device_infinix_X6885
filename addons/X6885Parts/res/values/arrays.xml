@@ -22,6 +22,7 @@
         <item>@string/charge_limit_85</item>
         <item>@string/charge_limit_90</item>
         <item>@string/charge_limit_95</item>
+        <item>@string/charge_limit_custom</item>
     </string-array>
 
     <string-array name="charge_limit_values" translatable="false">
@@ -30,5 +31,6 @@
         <item>85</item>
         <item>90</item>
         <item>95</item>
+        <item>custom</item>
     </string-array>
 </resources>

@@ -21,7 +21,7 @@ import android.util.Log;
  */
 public class ChargeLimitService extends Service {
     private static final String TAG = "X6885ChargeLimit";
-    private static final int HYSTERESIS_PCT = 3;
+    private static final int HYSTERESIS_PCT = ChargerNodes.CHARGE_LIMIT_HYSTERESIS_PCT;
 
     private boolean mReceiverRegistered;
     // tran_custom_disable_charger returns -EIO on read, so state is tracked in memory.
