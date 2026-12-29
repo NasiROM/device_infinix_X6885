@@ -174,5 +174,8 @@
 
     <!-- Kernel 6.12 mt6358_accdet exposes 3.5mm jack as /dev/input/event4 EV_SW (no /sys/class/switch/h2w) -->
     <bool name="config_useDevInputEventForAudioJack">true</bool>
+
+    <!-- Disable full-screen Kawase blur scrim on icon-tap app launch (Mali-G57 MC2: cuts RE GPU 8.1ms -> 2.97ms, missedFrames 323 -> 0) -->
+    <bool name="config_enableAppLaunchBlur">false</bool>
 </resources>
 
