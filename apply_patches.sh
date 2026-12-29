@@ -141,4 +141,7 @@ apply_git_patch "lineage-sdk" "$SCRIPT_DIR/patches/lineage_sdk/0002-charging-lim
 # 7. packages/apps/LineageParts: custom typed 40-100% charging limit dialog
 apply_git_patch "packages/apps/LineageParts" "$SCRIPT_DIR/patches/packages_apps_LineageParts/0001-custom-charging-limit.patch"
 
+# 8. frameworks/native: cache unsupported MTK Gralloc5 getDataspace (fixes Mapper error: 7 spam)
+apply_git_patch "frameworks/native" "$SCRIPT_DIR/patches/frameworks_native.patch"
+
 exit "$STATUS"

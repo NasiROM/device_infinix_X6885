@@ -1,0 +1,26 @@
+diff --git a/services/surfaceflinger/Layer.cpp b/services/surfaceflinger/Layer.cpp
+index 38b7c439be..618de5ea91 100644
+--- a/services/surfaceflinger/Layer.cpp
++++ b/services/surfaceflinger/Layer.cpp
+@@ -1,3 +1,4 @@
++#include <atomic>
+ /*
+  * Copyright (C) 2007 The Android Open Source Project
+  *
+@@ -1330,9 +1331,15 @@ void Layer::gatherBufferInfo() {
+         // and don't need to possibly remaps buffers.
+         ui::Dataspace dataspace = ui::Dataspace::UNKNOWN;
+         status_t err = OK;
+-        {
++        static std::atomic<bool> sGetDataspaceUnsupported{false};
++        if (!sGetDataspaceUnsupported.load(std::memory_order_relaxed)) {
+             SFTRACE_NAME("getDataspace");
+             err = mapper.getDataspace(mBufferInfo.mBuffer->getBuffer()->handle, &dataspace);
++            if (err == UNKNOWN_TRANSACTION || err == INVALID_OPERATION) {
++                sGetDataspaceUnsupported.store(true, std::memory_order_relaxed);
++            }
++        } else {
++            err = UNKNOWN_TRANSACTION;
+         }
+         if (err != OK || dataspace != mBufferInfo.mDataspace) {
+             {

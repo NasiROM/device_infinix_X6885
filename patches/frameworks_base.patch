@@ -503,6 +503,23 @@ index 776435d5abc8..7bd362ed8f91 100644
          try {
              switch (event) {
                  case FingerprintManager.UDFPS_UI_OVERLAY_SHOWN:
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintProvider.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintProvider.java
+index e45f0e39dbf5..9ada50995d8c 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintProvider.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintProvider.java
+@@ -786,7 +786,11 @@ public class FingerprintProvider implements IBinder.DeathRecipient, ServiceProvi
+         mFingerprintSensors.get(sensorId).getScheduler().getCurrentClientIfMatches(
+                 requestId, (client) -> {
+                     if (!(client instanceof Udfps)) {
+-                        Slog.e(getTag(), "onPointerUp received during client: " + client);
++                        if (client == null) {
++                            Slog.d(getTag(), "onPointerUp received during client: null");
++                        } else {
++                            Slog.e(getTag(), "onPointerUp received during client: " + client);
++                        }
+                         return;
+                     }
+                     ((Udfps) client).onPointerUp(pc);
 diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
 index 99b2e47be0b9..a83aea101150 100644
 --- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java

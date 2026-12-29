@@ -23,12 +23,22 @@ android_app {
         "org.lineageos.settings.resources",
     ],
 
-    required: ["privapp-permissions-x6885-parts.xml"],
+    required: [
+        "privapp-permissions-x6885-parts.xml",
+        "sysconfig-x6885-parts.xml",
+    ],
 }
 
 prebuilt_etc {
     name: "privapp-permissions-x6885-parts.xml",
     src: "privapp-permissions-x6885-parts.xml",
     sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "sysconfig-x6885-parts.xml",
+    src: "sysconfig-x6885-parts.xml",
+    sub_dir: "sysconfig",
     system_ext_specific: true,
 }
