@@ -7,9 +7,12 @@
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
-# Inherit Project Infinity-X common config
-# Enable built-in Google Apps (vendor/google/gms)
+# Inherit Project Infinity-X 4.3 (Android 17) common config
+# Enable built-in Google Apps & native bypass charging flag
 WITH_GAPPS := true
+BYPASS_CHARGE_SUPPORTED := true
+INFINITY_BUILD_TYPE := UNOFFICIAL
+INFINITY_MAINTAINER := silly_p48m
 
 $(call inherit-product, vendor/infinity/config/common_full_phone.mk)
 
@@ -24,14 +27,12 @@ PRODUCT_MODEL := Infinix X6885
 PRODUCT_MANUFACTURER := Infinix
 
 PRODUCT_GMS_CLIENTID_BASE := android-transsion
+TARGET_BOOT_ANIMATION_RES := 1080
+TARGET_SCREEN_WIDTH := 1080
 
-# Build fingerprint (stock XOS X6885-OP Android 16)
+# Build fingerprint (stock XOS 16.3.0.165SP09 X6885-OP Android 16)
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildDesc="X6885-OP-user 16 BP2A.250605.031.A3 301550021 release-keys" \
-    BuildFingerprint="Infinix/X6885-OP/Infinix-X6885:16/BP2A.250605.031.A3/301550021:user/release-keys" \
+    BuildDesc="X6885-OP-user 16 BP2A.250605.031.A3 301650016 release-keys" \
+    BuildFingerprint="Infinix/X6885-OP/Infinix-X6885:16/BP2A.250605.031.A3/301650016:user/release-keys" \
     DeviceName="Infinix-X6885" \
     DeviceProduct="X6885-OP"
-
-# Infinity-X About Phone metadata
-INFINITY_MAINTAINER := Silly_p48m
-TARGET_BOOT_ANIMATION_RES := 1080
